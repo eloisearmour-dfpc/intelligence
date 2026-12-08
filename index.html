@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DFPC Fire Environment & Wx Brief</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- TOP NAVIGATION BAR (Hidden on Print) -->
+  <nav class="top-nav no-print">
+    <div class="nav-brand">
+      <img src="DFPC_logo.jpg" alt="DFPC Crest" onerror="this.style.display='none'" />
+      <span>DFPC-WFMS Fire Intelligence Unit</span>
+    </div>
+    <div class="nav-tabs">
+      <a href="index.html" class="nav-tab active">Weekly Fire Environment & Wx</a>
+      <a href="#" class="nav-tab disabled" title="Coming in Phase 2">Initial Attack (30-Min)</a>
+      <a href="#" class="nav-tab disabled" title="Coming in Phase 3">Expanded Intel</a>
+      <a href="#" class="nav-tab disabled" title="Coming in Phase 4">Post-Fire Watershed</a>
+    </div>
+    <div class="nav-actions">
+      <button class="btn-primary" onclick="window.print()">Export / Print PDF Brief</button>
+    </div>
+  </nav>
+
+  <!-- EXECUTIVE BRIEF HEADER / COVER BANNER -->
+  <header class="brief-header">
+    <div class="header-left">
+      <img src="DFPC_logo.jpg" alt="DFPC Crest" class="header-crest" onerror="this.style.display='none'" />
+      <div>
+        <div class="agency-tag">COLORADO DIVISION OF FIRE PREVENTION & CONTROL</div>
+        <h1 id="briefTitle" contenteditable="true">DFPC Fire Environment / Wx Brief</h1>
+        <div class="subtitle-row">
+          <span id="briefDateRange"></span>
+          <span class="badge-pill" id="advisoryBadge" onclick="toggleAdvisoryMode()" title="Click to toggle Special Advisory status">STANDARD WEEKLY OUTLOOK</span>
+        </div>
+      </div>
+    </div>
+    <div class="pl-box">
+      <div class="pl-item">
+        <label>DFPC PL</label>
+        <select id="plDfpc"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      </div>
+      <div class="pl-item">
+        <label>Rocky Mtn PL</label>
+        <select id="plRm"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+      </div>
+      <div class="pl-item">
+        <label>National PL</label>
+        <select id="plNat"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. NWS AREA FORECAST DISCUSSIONS -->
+    <section class="brief-section">
+      <div class="section-header">
+        <h2>1. NWS Fire Weather & Area Forecast Discussions (DEN/BOU, PUB, GJT, GLD)</h2>
+        <button class="btn-sm no-print" onclick="loadAllAFDs()">Refresh NWS Discussions</button>
+      </div>
+      <div class="afd-grid">
+        <div class="afd-card">
+          <div class="afd-title">NE & North Central CO (BOU) <a href="https://forecast.weather.gov/product.php?site=BOU&issuedby=BOU&product=FWF" target="_blank" class="no-print">Link ↗</a></div>
+          <div class="afd-body" id="afd-BOU" contenteditable="true">Loading NWS Boulder Fire Weather Forecast...</div>
+        </div>
+        <div class="afd-card">
+          <div class="afd-title">South Central & SE CO (PUB) <a href="https://forecast.weather.gov/product.php?site=PUB&issuedby=PUB&product=FWF" target="_blank" class="no-print">Link ↗</a></div>
+          <div class="afd-body" id="afd-PUB" contenteditable="true">Loading NWS Pueblo Fire Weather Forecast...</div>
+        </div>
+        <div class="afd-card">
+          <div class="afd-title">Western Colorado (GJT) <a href="https://forecast.weather.gov/product.php?site=GJT&issuedby=GJT&product=FWF" target="_blank" class="no-print">Link ↗</a></div>
+          <div class="afd-body" id="afd-GJT" contenteditable="true">Loading NWS Grand Junction Fire Weather Forecast...</div>
+        </div>
+        <div class="afd-card">
+          <div class="afd-title">Far Eastern Plains (GLD) <a href="https://forecast.weather.gov/product.php?site=GLD&issuedby=GLD&product=FWF" target="_blank" class="no-print">Link ↗</a></div>
+          <div class="afd-body" id="afd-GLD" contenteditable="true">Loading NWS Goodland Fire Weather Forecast...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ACTIVE WATCHES/WARNINGS & DFPC DISTRICTS MAP -->
+    <section class="brief-section page-break">
+      <div class="section-header">
+        <h2>2. Active NWS Watches/Warnings & DFPC Fire Management Districts</h2>
+        <div class="no-print">
+          <label class="chk-inline"><input type="checkbox" id="chkDistricts" checked onchange="toggleDistrictsLayer()"> Show DFPC Districts</label>
+        </div>
+      </div>
+      <div class="two-col-map">
+        <div id="alertsMap" class="leaflet-box"></div>
+        <div class="alerts-sidebar">
+          <h3>Active Fire & Wind Alerts (Colorado)</h3>
+          <div id="alertsList" class="alerts-list">Fetching live NWS alerts...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HDWI (4 COLORADO CORNERS) -->
+    <section class="brief-section">
+      <div class="section-header">
+        <h2>3. Hot-Dry-Windy Index (HDWI) — GEFS 7-Day Ensemble</h2>
+        <a href="https://hdwindex.fs2c.usda.gov/" target="_blank" class="btn-sm no-print">Open Interactive HDWI Portal ↗</a>
+      </div>
+      <p class="section-note">Standard DFPC corner coordinates: NW (40.0°N, 108.0°W) | NE (40.0°N, 104.0°W) | SW (38.0°N, 108.0°W) | SE (37.5°N, 103.5°W)</p>
+      <div class="quad-grid">
+        <div class="chart-slot" data-slot="hdwi-nw">
+          <div class="slot-label">NW Colorado (40.0°N, 108.0°W)</div>
+          <div class="drop-target" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Paste screenshot (Ctrl+V) or click to upload HDWI NW graph</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+        <div class="chart-slot" data-slot="hdwi-ne">
+          <div class="slot-label">NE Colorado (40.0°N, 104.0°W)</div>
+          <div class="drop-target" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Paste screenshot (Ctrl+V) or click to upload HDWI NE graph</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+        <div class="chart-slot" data-slot="hdwi-sw">
+          <div class="slot-label">SW Colorado (38.0°N, 108.0°W)</div>
+          <div class="drop-target" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Paste screenshot (Ctrl+V) or click to upload HDWI SW graph</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+        <div class="chart-slot" data-slot="hdwi-se">
+          <div class="slot-label">SE Colorado (37.5°N, 103.5°W)</div>
+          <div class="drop-target" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Paste screenshot (Ctrl+V) or click to upload HDWI SE graph</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 & 5. DROUGHT MONITOR & SNOW WATER EQUIVALENT -->
+    <section class="brief-section page-break">
+      <div class="two-col-equal">
+        <div>
+          <div class="section-header">
+            <h2>4. Colorado Drought Monitor</h2>
+            <a href="https://droughtmonitor.unl.edu/CurrentMap/StateDroughtMonitor.aspx?CO" target="_blank" class="btn-sm no-print">Source ↗</a>
+          </div>
+          <div class="live-img-card">
+            <img src="https://droughtmonitor.unl.edu/data/png/current/current_co_trd.png" alt="Colorado Drought Monitor" onerror="this.alt='Drought Monitor image unavailable'" />
+          </div>
+        </div>
+        <div>
+          <div class="section-header">
+            <h2>5. Snow Water Equivalent (% NRCS Avg)</h2>
+            <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm no-print">Open NRCS iMap ↗</a>
+          </div>
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Click "Open NRCS iMap ↗" then paste (Ctrl+V) or upload HUC6 SWE map</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 & 7. ERC/FUELS & SFDI / VPD -->
+    <section class="brief-section">
+      <div class="two-col-equal">
+        <div>
+          <div class="section-header">
+            <h2>6. ERC & Fuels (CO-DFPC FEMS)</h2>
+            <a href="https://co-dfpc.maps.arcgis.com/apps/mapviewer/index.html?webmap=40f093bc5cba45cda4239742b720cd43" target="_blank" class="btn-sm no-print">Open FEMS Map ↗</a>
+          </div>
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Open FEMS Map (requires AGOL login), then paste (Ctrl+V) or upload ERC/Fuel Moisture graphic</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+          <div class="analyst-note" contenteditable="true">Analyst Note: Edit fuel moisture & ERC percentile highlights here...</div>
+        </div>
+        <div>
+          <div class="section-header">
+            <h2>7. Severe Fire Danger Index (SFDI) & VPD</h2>
+            <a href="https://wildfiresafe.fs.usda.gov/" target="_blank" class="btn-sm no-print">Open WildfireSAFE ↗</a>
+          </div>
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Open WildfireSAFE, then paste (Ctrl+V) or upload SFDI / VPD graphic</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+          <div class="analyst-note" contenteditable="true">Analyst Note: Edit peak SFDI / VPD day highlights here...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8, 9, 10. SPC OUTLOOK, RMACC 7-DAY & WPC SURFACE FRONTS -->
+    <section class="brief-section page-break">
+      <div class="section-header">
+        <h2>8–10. SPC Fire Weather, RMACC 7-Day & WPC Surface Front Outlooks</h2>
+        <div class="no-print">
+          <a href="https://www.spc.noaa.gov/products/fire_wx/fwdy1.html" target="_blank" class="btn-sm">SPC ↗</a>
+          <a href="https://gacc.nifc.gov/rmcc/outlooks.php" target="_blank" class="btn-sm">RMACC ↗</a>
+        </div>
+      </div>
+      <div class="three-col-grid">
+        <div class="live-img-card">
+          <div class="slot-label">SPC Day 1 Fire Weather</div>
+          <img src="https://www.spc.noaa.gov/products/fire_wx/day1fireotlk.gif" alt="SPC Day 1" />
+        </div>
+        <div class="live-img-card">
+          <div class="slot-label">SPC Day 2 Fire Weather</div>
+          <img src="https://www.spc.noaa.gov/products/fire_wx/day2fireotlk.gif" alt="SPC Day 2" />
+        </div>
+        <div class="live-img-card">
+          <div class="slot-label">WPC Surface Fronts (Day 1–2)</div>
+          <img src="https://www.wpc.ncep.noaa.gov/noaa/noaad1.gif" alt="WPC Day 1 Fronts" />
+        </div>
+      </div>
+      <div class="chart-slot" style="margin-top:10px;">
+        <div class="slot-label">Rocky Mountain Area (RMACC) 7-Day Fire Weather Maps</div>
+        <div class="drop-target" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+          <span>Click "RMACC ↗" above, then paste (Ctrl+V) or upload peak day RMACC 7-Day map</span>
+          <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. SELECTED 4-LOCATION WEATHER MATRICES (AUTO-FETCHED FROM NWS) -->
+    <section class="brief-section page-break">
+      <div class="section-header">
+        <h2>11. Selected Colorado 7-Day Fire Weather Matrices</h2>
+        <span class="section-note no-print">Pick any 4 cities or enter custom lat,lon</span>
+      </div>
+      <div class="matrices-grid" id="matricesGrid">
+        <!-- Populated dynamically by app.js for 4 slots -->
+      </div>
+    </section>
+
+    <!-- 12. THIS WEEK IN COLORADO FIRE HISTORY (1992–2024 CATALOG) -->
+    <section class="brief-section">
+      <div class="section-header">
+        <h2>12. This Week in Colorado Fire History (1992–2024 Catalog)</h2>
+        <div class="no-print history-controls">
+          <label>Window: ±<input type="number" id="histWindowDays" value="7" min="1" max="30" onchange="renderFireHistory()"> days</label>
+          <label>Min Acres: <input type="number" id="histMinAcres" value="500" min="0" step="100" onchange="renderFireHistory()"></label>
+          <label class="btn-sm" style="cursor:pointer;">Load CSV <input type="file" accept=".csv" hidden onchange="handleManualCsvUpload(event)"></label>
+        </div>
+      </div>
+      <div id="historySummary" class="history-summary">Scanning Colorado Fire Catalog (1992–2024)...</div>
+      <div class="table-wrap">
+        <table class="data-table" id="historyTable">
+          <thead>
+            <tr>
+              <th class="no-print" style="width:45px;">Feature</th>
+              <th>Date</th>
+              <th>Fire Name</th>
+              <th>County</th>
+              <th>Size (Acres)</th>
+              <th>General Cause</th>
+              <th>Ownership</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+      <div class="analyst-note" contenteditable="true" style="margin-top:8px;">
+        Historical Analog Context: Highlight similarities in fuel dryness, synoptic wind patterns, or suppression challenges for featured fires above...
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="brief-footer">
+    <div>Prepared by DFPC-WFMS Fire Intelligence Unit &bull; Sources: NWS, NOAA, NCEI, RMACC, NIFC, USFS, NRCS, USDM</div>
+    <div id="generatedTimestamp"></div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
