@@ -60,12 +60,6 @@
 
   <main class="container">
 
-    <!-- GOOGLE SHEET URL_CONFIG SYNC STATUS BAR -->
-    <div class="config-bar no-print">
-      <span id="sheetSyncStatus"><strong>URL_Config Sheet:</strong> Connecting to published DFPC config sheet...</span>
-      <button class="btn-red-sm" onclick="syncFromGoogleSheet()">Re-Sync Sheet Images</button>
-    </div>
-
     <!-- 1. NWS AREA FORECAST DISCUSSIONS (NARRATIVE ONLY) -->
     <section class="brief-section">
       <div class="section-header">
@@ -110,41 +104,28 @@
       </div>
     </section>
 
-    <!-- 3. HDWI (4 COLORADO CORNERS) -->
+    <!-- 3. HDWI (4 COLORADO CORNERS — DIRECT AUTO-LOAD) -->
     <section class="brief-section">
       <div class="section-header">
         <h2>3. Hot-Dry-Windy Index (HDWI) — GEFS 7-Day Ensemble</h2>
         <a href="https://hdwindex.fs2c.usda.gov/" target="_blank" class="btn-sm no-print">Open HDWI Portal ↗</a>
       </div>
-      <p class="section-note">Standard DFPC Corner Coordinates: NW (40.0°N, 108.0°W) &bull; NE (40.0°N, 104.0°W) &bull; SW (38.0°N, 108.0°W) &bull; SE (37.5°N, 103.5°W)</p>
       <div class="quad-grid">
-        <div class="chart-slot">
+        <div class="live-img-card">
           <div class="slot-label">NW Colorado (40.0°N, 108.0°W)</div>
-          <div class="drop-target" data-asset="HDWI_NW" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Auto-syncs from URL_Config or paste (Ctrl+V) / click to upload HDWI NW</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+          <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-108.0.png" alt="HDWI NW Colorado" />
         </div>
-        <div class="chart-slot">
+        <div class="live-img-card">
           <div class="slot-label">NE Colorado (40.0°N, 104.0°W)</div>
-          <div class="drop-target" data-asset="HDWI_NE" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Auto-syncs from URL_Config or paste (Ctrl+V) / click to upload HDWI NE</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+          <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-104.0.png" alt="HDWI NE Colorado" />
         </div>
-        <div class="chart-slot">
+        <div class="live-img-card">
           <div class="slot-label">SW Colorado (38.0°N, 108.0°W)</div>
-          <div class="drop-target" data-asset="HDWI_SW" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Auto-syncs from URL_Config or paste (Ctrl+V) / click to upload HDWI SW</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+          <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_38.0_-108.0.png" alt="HDWI SW Colorado" />
         </div>
-        <div class="chart-slot">
+        <div class="live-img-card">
           <div class="slot-label">SE Colorado (37.5°N, 103.5°W)</div>
-          <div class="drop-target" data-asset="HDWI_SE" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Auto-syncs from URL_Config or paste (Ctrl+V) / click to upload HDWI SE</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+          <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_37.5_-103.5.png" alt="HDWI SE Colorado" />
         </div>
       </div>
     </section>
@@ -166,8 +147,8 @@
             <h2>5. Snow Water Equivalent (% NRCS 1991–2020 Avg)</h2>
             <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm no-print">NRCS iMap ↗</a>
           </div>
-          <div class="drop-target tall" data-asset="SWE_MAP" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Auto-syncs from URL_Config or click "NRCS iMap ↗" & paste (Ctrl+V) HUC6 SWE map</span>
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Click "NRCS iMap ↗" then paste (Ctrl+V) or upload HUC6 SWE map</span>
             <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
           </div>
         </div>
@@ -182,7 +163,7 @@
             <h2>6. ERC & Fuels (CO-DFPC FEMS)</h2>
             <a href="https://co-dfpc.maps.arcgis.com/apps/mapviewer/index.html?webmap=40f093bc5cba45cda4239742b720cd43" target="_blank" class="btn-sm no-print">FEMS WebMap ↗</a>
           </div>
-          <div class="drop-target tall" data-asset="FEMS_ERC" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
             <span>Open FEMS WebMap, then paste (Ctrl+V) or upload ERC/Fuel Moisture graphic</span>
             <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
           </div>
@@ -193,7 +174,7 @@
             <h2>7. Severe Fire Danger Index (SFDI) & VPD</h2>
             <a href="https://wildfiresafe.fs.usda.gov/" target="_blank" class="btn-sm no-print">WildfireSAFE ↗</a>
           </div>
-          <div class="drop-target tall" data-asset="SFDI_VPD" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
             <span>Open WildfireSAFE, then paste (Ctrl+V) or upload SFDI / VPD graphic</span>
             <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
           </div>
@@ -202,27 +183,28 @@
       </div>
     </section>
 
-    <!-- 8 & 9. COLORADO-FILTERED SPC FIRE WX OUTLOOK & RMACC 7-DAY -->
+    <!-- 8 & 9. COLORADO-FILTERED SPC FIRE WX OUTLOOK & RMACC OUTLOOKS -->
     <section class="brief-section page-break">
       <div class="section-header">
-        <h2>8–9. Colorado SPC Fire Weather Outlook (Day 1–2) & RMACC 7-Day</h2>
+        <h2>8–9. Colorado SPC Fire Weather Outlook (Day 1–2) & RMACC Outlooks</h2>
         <div class="no-print controls-inline">
           <a href="https://www.spc.noaa.gov/products/fire_wx/fwdy1.html" target="_blank" class="btn-sm">SPC Full ↗</a>
           <a href="https://gacc.nifc.gov/rmcc/outlooks.php" target="_blank" class="btn-sm">RMACC ↗</a>
         </div>
       </div>
-      <div class="two-col-equal">
+      <div class="three-col-grid">
         <div>
-          <div class="slot-label">SPC Day 1 & Day 2 Fire Weather Outlook (Clipped to Colorado)</div>
-          <div id="spcCoMap" class="leaflet-box" style="height:260px;"></div>
-          <div id="spcCoSummary" class="analyst-note" style="margin-top:6px;">Checking SPC Fire Weather polygons for Colorado...</div>
+          <div class="slot-label">SPC Day 1–2 (Clipped to CO)</div>
+          <div id="spcCoMap" class="leaflet-box" style="height:240px;"></div>
+          <div id="spcCoSummary" class="analyst-note" style="margin-top:6px;">Checking SPC polygons...</div>
         </div>
-        <div>
-          <div class="slot-label">Rocky Mountain Area (RMACC) 7-Day Fire Weather Map</div>
-          <div class="drop-target tall" data-asset="RMACC_7DAY" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Auto-syncs from URL_Config or click "RMACC ↗" & paste (Ctrl+V) peak day outlook</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+        <div class="live-img-card">
+          <div class="slot-label">RMACC Day 1 Fire Weather</div>
+          <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay1.png" alt="RMACC Day 1 Outlook" />
+        </div>
+        <div class="live-img-card">
+          <div class="slot-label">RMACC Extended (Day 4) Outlook</div>
+          <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay4.png" alt="RMACC Extended Outlook" />
         </div>
       </div>
     </section>
