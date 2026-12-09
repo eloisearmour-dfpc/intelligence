@@ -32,11 +32,23 @@ document.addEventListener("DOMContentLoaded", () => {
   loadFireCatalogCsv();
 });
 
-// Re-center Leaflet maps cleanly right before Print / PDF Export so eastern plains never clip
-window.addEventListener("beforeprint", () => {
-  if (alertsMap) { alertsMap.invalidateSize(); alertsMap.fitBounds(CO_BOUNDS); }
-  if (spcMap) { spcMap.invalidateSize(); spcMap.fitBounds(CO_BOUNDS); }
-});
+function recenterAllMaps() {
+  if (alertsMap) { alertsMap.invalidateSize(); alertsMap.fitBounds(CO_BOUNDS, { padding: [10, 10] }); }
+  if (spcMap) { spcMap.invalidateSize(); spcMap.fitBounds(CO_BOUNDS, { padding: [10, 10] }); }
+}
+
+window.addEventListener("beforeprint", recenterAllMaps);
+window.addEventListener("resize", recenterAllMaps);
+
+function exportCleanPdf() {
+  recenterAllMaps();
+  setTimeout(() => window.print(), 250);
+}
+
+function toggleCaptions() {
+  const show = document.getElementById("chkCaptions").checked;
+  document.body.classList.toggle("hide-captions", !show);
+}
 
 function initHeaderDates() {
   const now = new Date();
@@ -125,7 +137,7 @@ function extractCleanNwsDiscussion(rawText) {
 
 // 2. ACTIVE WATCHES & WARNINGS MAP
 function initAlertsMap() {
-  alertsMap = L.map("alertsMap").fitBounds(CO_BOUNDS);
+  alertsMap = L.map("alertsMap").fitBounds(CO_BOUNDS, { padding: [10, 10] });
   addEsriTopoBasemap(alertsMap);
   loadDfpcDistricts();
   loadActiveNwsAlerts();
@@ -223,7 +235,7 @@ async function loadActiveNwsAlerts() {
 
 // 8. SPC FIRE WEATHER & DRY THUNDERSTORM OUTLOOK CLIPPED TO COLORADO
 async function initSpcColoradoMap() {
-  spcMap = L.map("spcCoMap", { zoomControl: true }).fitBounds(CO_BOUNDS);
+  spcMap = L.map("spcCoMap", { zoomControl: true }).fitBounds(CO_BOUNDS, { padding: [10, 10] });
   addEsriTopoBasemap(spcMap);
 
   try {
@@ -233,7 +245,7 @@ async function initSpcColoradoMap() {
     L.geoJSON(dJson, { style: { color: "#14284B", weight: 1.5, fillOpacity: 0.02 } }).addTo(spcMap);
   } catch (_) {}
 
-  const summaryEl = document.getElementById("spcCoSummary");
+  const statusEl = document.getElementById("spcCoStatus");
   try {
     const [d1Wind, d2Wind, d1DryT, d2DryT] = await Promise.all([
       fetch("https://www.spc.noaa.gov/products/fire_wx/day1fireotlk_cat.lyr.geojson"),
@@ -267,11 +279,11 @@ async function initSpcColoradoMap() {
       }).addTo(spcMap);
     }
 
-    summaryEl.innerHTML = coHits.length
-      ? `<strong>SPC CO Highlights:</strong> ${[...new Set(coHits)].join(" | ")}`
-      : "<strong>SPC CO Status:</strong> No Wind/RH or Dry Thunderstorm risk areas delineated inside Colorado (Day 1–2).";
+    statusEl.textContent = coHits.length
+      ? `SPC CO: ${[...new Set(coHits)].join(" | ")}`
+      : "No Wind/RH or Dry T-Storm risk areas inside Colorado (Day 1–2).";
   } catch (e) {
-    summaryEl.textContent = "Unable to load live SPC GeoJSON layers (" + e.message + ").";
+    statusEl.textContent = "Unable to load live SPC GeoJSON layers (" + e.message + ").";
   }
 }
 
@@ -504,7 +516,7 @@ function renderAppsScriptMatrix(container, locName, days) {
   `;
 }
 
-// 13. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY (SPATIAL WFIGS LOOKUP)
+// 13. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY
 function toggleHistorySection() {
   const checked = document.getElementById("chkIncludeHistory").checked;
   const sec = document.getElementById("historySection");
