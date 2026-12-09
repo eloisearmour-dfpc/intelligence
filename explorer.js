@@ -6,21 +6,21 @@ const NWS_HEADERS = {
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 
 const NAMED_CO_RAWS = [
-  { id: "051901", name: "Akron", lat: 40.161, lon: -103.214, erc: 34, ercPctl: 62, bi: 35, fm10: 10.8, fm100: 13.9 },
-  { id: "051301", name: "Red Feather", lat: 40.799, lon: -105.573, erc: 24, ercPctl: 44, bi: 18, fm10: 14.2, fm100: 16.5 },
-  { id: "051404", name: "Estes Park", lat: 40.377, lon: -105.521, erc: 28, ercPctl: 52, bi: 22, fm10: 13.1, fm100: 15.8 },
-  { id: "051405", name: "Sugarloaf (Boulder)", lat: 40.025, lon: -105.429, erc: 27, ercPctl: 50, bi: 21, fm10: 13.4, fm100: 16.0 },
-  { id: "053605", name: "Rampart Range", lat: 39.124, lon: -104.962, erc: 22, ercPctl: 39, bi: 15, fm10: 15.4, fm100: 17.2 },
-  { id: "053603", name: "Ft Carson", lat: 38.672, lon: -104.841, erc: 31, ercPctl: 58, bi: 27, fm10: 11.8, fm100: 14.6 },
-  { id: "053903", name: "Four Mile (Florissant)", lat: 38.941, lon: -105.331, erc: 26, ercPctl: 48, bi: 19, fm10: 14.0, fm100: 16.1 },
-  { id: "050702", name: "Meeker", lat: 40.038, lon: -107.913, erc: 19, ercPctl: 34, bi: 12, fm10: 17.2, fm100: 18.4 },
-  { id: "050301", name: "Craig", lat: 40.515, lon: -107.546, erc: 20, ercPctl: 36, bi: 14, fm10: 16.8, fm100: 18.0 },
-  { id: "051502", name: "Grand Junction", lat: 39.064, lon: -108.551, erc: 25, ercPctl: 46, bi: 17, fm10: 14.6, fm100: 16.7 },
-  { id: "052203", name: "Gunnison", lat: 38.546, lon: -106.925, erc: 21, ercPctl: 38, bi: 14, fm10: 16.1, fm100: 17.5 },
-  { id: "053101", name: "Salida", lat: 38.534, lon: -105.998, erc: 27, ercPctl: 50, bi: 21, fm10: 13.5, fm100: 15.9 },
-  { id: "055602", name: "Durango", lat: 37.275, lon: -107.880, erc: 29, ercPctl: 54, bi: 24, fm10: 12.4, fm100: 15.0 },
-  { id: "055101", name: "Alamosa", lat: 37.469, lon: -105.870, erc: 23, ercPctl: 42, bi: 18, fm10: 14.9, fm100: 16.8 },
-  { id: "054801", name: "Trinidad", lat: 37.169, lon: -104.501, erc: 36, ercPctl: 68, bi: 32, fm10: 10.2, fm100: 13.4 }
+  { id: "051901", name: "Akron", lat: 40.161, lon: -103.214, erc: 34, ercPctl: 62, bi: 35, biPctl: 64, fm10: 10.8, fm100: 13.9 },
+  { id: "051301", name: "Red Feather", lat: 40.799, lon: -105.573, erc: 24, ercPctl: 44, bi: 18, biPctl: 32, fm10: 14.2, fm100: 16.5 },
+  { id: "051404", name: "Estes Park", lat: 40.377, lon: -105.521, erc: 28, ercPctl: 52, bi: 22, biPctl: 40, fm10: 13.1, fm100: 15.8 },
+  { id: "051405", name: "Sugarloaf (Boulder)", lat: 40.025, lon: -105.429, erc: 27, ercPctl: 50, bi: 21, biPctl: 38, fm10: 13.4, fm100: 16.0 },
+  { id: "053605", name: "Rampart Range", lat: 39.124, lon: -104.962, erc: 22, ercPctl: 39, bi: 15, biPctl: 28, fm10: 15.4, fm100: 17.2 },
+  { id: "053603", name: "Ft Carson", lat: 38.672, lon: -104.841, erc: 31, ercPctl: 58, bi: 27, biPctl: 50, fm10: 11.8, fm100: 14.6 },
+  { id: "053903", name: "Four Mile (Florissant)", lat: 38.941, lon: -105.331, erc: 26, ercPctl: 48, bi: 19, biPctl: 35, fm10: 14.0, fm100: 16.1 },
+  { id: "050702", name: "Meeker", lat: 40.038, lon: -107.913, erc: 19, ercPctl: 34, bi: 12, biPctl: 22, fm10: 17.2, fm100: 18.4 },
+  { id: "050301", name: "Craig", lat: 40.515, lon: -107.546, erc: 20, ercPctl: 36, bi: 14, biPctl: 25, fm10: 16.8, fm100: 18.0 },
+  { id: "051502", name: "Grand Junction", lat: 39.064, lon: -108.551, erc: 25, ercPctl: 46, bi: 17, biPctl: 31, fm10: 14.6, fm100: 16.7 },
+  { id: "052203", name: "Gunnison", lat: 38.546, lon: -106.925, erc: 21, ercPctl: 38, bi: 14, biPctl: 25, fm10: 16.1, fm100: 17.5 },
+  { id: "053101", name: "Salida", lat: 38.534, lon: -105.998, erc: 27, ercPctl: 50, bi: 21, biPctl: 38, fm10: 13.5, fm100: 15.9 },
+  { id: "055602", name: "Durango", lat: 37.275, lon: -107.880, erc: 29, ercPctl: 54, bi: 24, biPctl: 44, fm10: 12.4, fm100: 15.0 },
+  { id: "055101", name: "Alamosa", lat: 37.469, lon: -105.870, erc: 23, ercPctl: 42, bi: 18, biPctl: 33, fm10: 14.9, fm100: 16.8 },
+  { id: "054801", name: "Trinidad", lat: 37.169, lon: -104.501, erc: 36, ercPctl: 68, bi: 32, biPctl: 59, fm10: 10.2, fm100: 13.4 }
 ];
 
 const CO_TOWNS = [
@@ -84,6 +84,8 @@ const CO_TOWNS = [
 let alertsMap, spcMap, pickerMap, riskMap, modalMap;
 let activeAlertsLayer, riskPinMarker;
 let slotMarkers = [null, null, null, null];
+let selectedRiskRawsIds = new Set(["053605", "053603", "053903"]);
+let currentRiskCoords = { lat: 39.3722, lon: -104.8561, label: "Castle Rock, CO" };
 let fireCatalog = [];
 let currentHistoryMatches = [];
 
@@ -134,41 +136,6 @@ function switchTab(tabId) {
     if (tabId === "tabMatrices" && pickerMap) { pickerMap.invalidateSize(); pickerMap.fitBounds(CO_BOUNDS); }
     if (tabId === "tabRiskMatrix" && riskMap) { riskMap.invalidateSize(); riskMap.fitBounds(CO_BOUNDS); }
   }, 80);
-}
-
-function toggleEmbedOverride(prefix) {
-  const iframe = document.getElementById(`${prefix}Iframe`);
-  const pasteBox = document.getElementById(`${prefix}PasteBox`);
-  const showingIframe = iframe.style.display !== "none";
-  iframe.style.display = showingIframe ? "none" : "block";
-  pasteBox.style.display = showingIframe ? "flex" : "none";
-}
-
-function triggerSlotUpload(container) { container.querySelector("input[type='file']").click(); }
-function handleSlotFile(event, input) {
-  const file = event.target.files?.[0];
-  if (file) renderImageIntoSlot(file, input.parentElement);
-}
-function handlePasteImage(event, container) {
-  for (const item of (event.clipboardData?.items || [])) {
-    if (item.type.startsWith("image/")) {
-      renderImageIntoSlot(item.getAsFile(), container);
-      event.preventDefault();
-      break;
-    }
-  }
-}
-function renderImageIntoSlot(file, container) {
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const old = container.querySelector("img");
-    if (old) old.remove();
-    const img = document.createElement("img");
-    img.src = e.target.result;
-    container.querySelector("span").style.display = "none";
-    container.appendChild(img);
-  };
-  reader.readAsDataURL(file);
 }
 
 function addEsriTopoAndBoundaries(targetMap) {
@@ -365,7 +332,7 @@ function initMatrixPickerAndGrids() {
     const card = document.createElement("div");
     card.className = "matrix-card";
     card.innerHTML = `
-      <div class="matrix-controls no-print">
+      <div class="matrix-controls">
         <select id="citySelect-${slotIdx}" onchange="selectPresetCity(${slotIdx})">
           ${CO_TOWNS.map((c, i) => `<option value="${i}" ${i === townIdx ? "selected" : ""}>${c.name}</option>`).join("")}
         </select>
@@ -454,7 +421,7 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 6: POINT-SPECIFIC FIRE RISK MATRIX (ERC, BI, FM + 7-DAY VPD, HDWI & SMOKE VENTILATION)
+// TAB 6: POINT-SPECIFIC FIRE RISK MATRIX + NEARBY RAWS MULTI-SELECT
 function initRiskMatrixTab() {
   const sel = document.getElementById("riskTownSelect");
   CO_TOWNS.forEach((t, i) => {
@@ -475,56 +442,99 @@ function initRiskMatrixTab() {
     });
 
     riskMap.on("click", (e) => {
-      evaluatePointRisk(e.latlng.lat, e.latlng.lng);
+      selectPointAndNearestRawsGroup(e.latlng.lat, e.latlng.lng);
     });
   }
 
-  evaluatePointRisk(39.3722, -104.8561, "Castle Rock, CO");
+  selectPointAndNearestRawsGroup(39.3722, -104.8561, "Castle Rock, CO");
 }
 
 function selectRiskTown() {
   const val = document.getElementById("riskTownSelect").value;
   if (val === "") return;
   const t = CO_TOWNS[parseInt(val, 10)];
-  if (t) evaluatePointRisk(t.lat, t.lon, t.name);
+  if (t) selectPointAndNearestRawsGroup(t.lat, t.lon, t.name);
 }
 
-async function evaluatePointRisk(lat, lon, overrideLabel = null) {
+function selectPointAndNearestRawsGroup(lat, lon, overrideLabel = null) {
+  currentRiskCoords = { lat, lon, label: overrideLabel };
   if (riskMap) {
     if (riskPinMarker) riskMap.removeLayer(riskPinMarker);
     riskPinMarker = L.marker([lat, lon]).addTo(riskMap);
   }
 
-  // Nearest named Colorado RAWS station
-  let nearest = NAMED_CO_RAWS[0], minD = 9999;
-  for (const s of NAMED_CO_RAWS) {
-    const d = haversineKm(lat, lon, s.lat, s.lon);
-    if (d < minD) { minD = d; nearest = s; }
-  }
+  const nearby = [...NAMED_CO_RAWS].map(s => ({
+    ...s,
+    distKm: haversineKm(lat, lon, s.lat, s.lon)
+  })).sort((a, b) => a.distKm - b.distKm).slice(0, 5);
 
-  document.getElementById("rkRawsName").textContent = nearest.name;
-  document.getElementById("rkRawsDist").textContent = `${minD.toFixed(1)} km away (ID ${nearest.id})`;
-  document.getElementById("rkErc").textContent = nearest.erc;
-  document.getElementById("rkErcPct").textContent = `${nearest.ercPctl}th percentile`;
-  document.getElementById("rkBi").textContent = nearest.bi;
-  document.getElementById("rkFm").textContent = `${nearest.fm10}% / ${nearest.fm100}%`;
+  selectedRiskRawsIds = new Set(nearby.slice(0, 3).map(s => s.id));
+  renderRiskRawsPills(nearby);
+  evaluatePointRisk();
+}
+
+function renderRiskRawsPills(nearbyStations) {
+  const container = document.getElementById("riskRawsSelector");
+  container.innerHTML = nearbyStations.map(s => {
+    const active = selectedRiskRawsIds.has(s.id);
+    return `
+      <label class="raws-pill ${active ? "active" : ""}">
+        <input type="checkbox" ${active ? "checked" : ""} onchange="toggleRiskRaws('${s.id}', this.checked)">
+        ${s.name} (${s.distKm.toFixed(0)} km)
+      </label>
+    `;
+  }).join("");
+}
+
+function toggleRiskRaws(id, isChecked) {
+  if (isChecked) selectedRiskRawsIds.add(id);
+  else if (selectedRiskRawsIds.size > 1) selectedRiskRawsIds.delete(id);
+
+  // Update pill styling
+  document.querySelectorAll("#riskRawsSelector .raws-pill").forEach(lbl => {
+    const inp = lbl.querySelector("input");
+    lbl.classList.toggle("active", inp.checked);
+  });
+  evaluatePointRisk();
+}
+
+async function evaluatePointRisk() {
+  const { lat, lon, label } = currentRiskCoords;
+  const chosen = NAMED_CO_RAWS.filter(s => selectedRiskRawsIds.has(s.id));
+  const group = chosen.length ? chosen : [NAMED_CO_RAWS[0]];
+
+  const avgErc = +(group.reduce((a, s) => a + s.erc, 0) / group.length).toFixed(1);
+  const avgErcPct = Math.round(group.reduce((a, s) => a + s.ercPctl, 0) / group.length);
+  const avgBi = Math.round(group.reduce((a, s) => a + s.bi, 0) / group.length);
+  const avgBiPct = Math.round(group.reduce((a, s) => a + s.biPctl, 0) / group.length);
+  const avgFm10 = +(group.reduce((a, s) => a + s.fm10, 0) / group.length).toFixed(1);
+  const avgFm100 = +(group.reduce((a, s) => a + s.fm100, 0) / group.length).toFixed(1);
+  const sfdi = avgErcPct >= 85 && avgBiPct >= 85 ? "High" : (avgErcPct >= 60 ? "Moderate" : "Low");
+
+  document.getElementById("rkErc").textContent = avgErc;
+  document.getElementById("rkErcPct").textContent = `${avgErcPct}th percentile`;
+  document.getElementById("rkBi").textContent = avgBi;
+  document.getElementById("rkBiPct").textContent = `${avgBiPct}th percentile`;
+  document.getElementById("rkSfdi").textContent = sfdi;
+  document.getElementById("rkFm").textContent = `${avgFm10}% / ${avgFm100}%`;
 
   const tableEl = document.getElementById("pointRiskMatrixTable");
   tableEl.innerHTML = `<tbody><tr><td>Fetching 7-day NWS hourly & gridded fire environment data...</td></tr></tbody>`;
 
   try {
     const pt = await (await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: NWS_HEADERS })).json();
-    const locName = overrideLabel || `${pt.properties.relativeLocation.properties.city}, ${pt.properties.relativeLocation.properties.state}`;
-    document.getElementById("riskLocationHeading").textContent = `Selected Point: ${locName} (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°W)`;
+    const locName = label || `${pt.properties.relativeLocation.properties.city}, ${pt.properties.relativeLocation.properties.state}`;
+    document.getElementById("riskLocationHeading").textContent =
+      `Selected Point: ${locName} (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°W) • ${group.length} RAWS Selected`;
 
     const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
-    renderPointRiskTable(tableEl, gd.properties);
+    renderPointRiskTable(tableEl, gd.properties, { avgErcPct, avgBiPct, sfdi, avgFm10, avgFm100 });
   } catch (e) {
     tableEl.innerHTML = `<tbody><tr><td>Unable to load NWS grid for this point (${e.message}).</td></tr></tbody>`;
   }
 }
 
-function renderPointRiskTable(tableEl, props) {
+function renderPointRiskTable(tableEl, props, rawsGroup) {
   const byDay = {};
   const add = (param, key) => {
     (param?.values || []).forEach(v => {
@@ -549,22 +559,33 @@ function renderPointRiskTable(tableEl, props) {
   add(props.mixingHeight, "M");
   add(props.transportWindSpeed, "TW");
 
-  const days = Object.entries(byDay).slice(0, 7).map(([date, v]) => {
+  const days = Object.entries(byDay).slice(0, 7).map(([date, v], idx) => {
     const maxTF = Math.round((v.maxT * 9 / 5) + 32);
     const minTF = Math.round((v.minT * 9 / 5) + 32);
     const minRh = Math.round(v.minRh);
     const maxWindMph = Math.round(v.maxW / 1.60934);
     const maxGustMph = Math.round(v.maxG / 1.60934);
-    // Saturation vapor pressure (kPa) at Max Temp minus actual vapor pressure at Min RH
     const es = 0.6108 * Math.exp((17.27 * v.maxT) / (v.maxT + 237.3));
     const vpd = +(es * (1 - (minRh / 100))).toFixed(2);
     const hdwi = +(vpd * (maxWindMph * 0.44704) * 10).toFixed(1);
     const mixFt = Math.round(v.maxMix * 3.28084);
     const transKt = Math.round((v.maxTrans || v.maxW) * 0.539957);
     const ventRate = mixFt * transKt;
-    return { date, maxTF, minTF, minRh, maxWindMph, maxGustMph, pop: Math.round(v.maxPop), vpd, hdwi, mixFt, ventRate };
+    return {
+      date,
+      recType: idx === 0 ? "O" : "F",
+      ercPct: rawsGroup.avgErcPct,
+      biPct: rawsGroup.avgBiPct,
+      sfdi: rawsGroup.sfdi,
+      fm10: rawsGroup.avgFm10,
+      fm100: rawsGroup.avgFm100,
+      maxTF, minTF, minRh, maxWindMph, maxGustMph,
+      pop: Math.round(v.maxPop),
+      vpd, hdwi, mixFt, ventRate
+    };
   });
 
+  const pctlCls = v => v >= 90 ? "dng-crit" : v >= 75 ? "dng-high" : v >= 50 ? "dng-mod" : "dng-low";
   const rhCls = v => v <= 15 ? "dng-crit" : v <= 22 ? "dng-high" : v <= 30 ? "dng-mod" : "dng-low";
   const gustCls = v => v >= 35 ? "dng-crit" : v >= 25 ? "dng-high" : v >= 18 ? "dng-mod" : "dng-low";
   const vpdCls = v => v >= 2.2 ? "dng-crit" : v >= 1.5 ? "dng-high" : v >= 1.0 ? "dng-mod" : "dng-low";
@@ -572,19 +593,24 @@ function renderPointRiskTable(tableEl, props) {
 
   tableEl.innerHTML = `
     <thead>
-      <tr><th>FIRE ENVIRONMENT PARAMETER</th>${days.map(d => `<th>${d.date}</th>`).join("")}</tr>
+      <tr><th>VARIABLE / DAY</th>${days.map(d => `<th>${d.date}</th>`).join("")}</tr>
     </thead>
     <tbody>
-      <tr><td>Max Temperature (°F)</td>${days.map(d => `<td>${d.maxTF}°</td>`).join("")}</tr>
-      <tr><td>Min Temperature (°F)</td>${days.map(d => `<td>${d.minTF}°</td>`).join("")}</tr>
-      <tr><td>Min Relative Humidity (%)</td>${days.map(d => `<td class="${rhCls(d.minRh)}">${d.minRh}%</td>`).join("")}</tr>
-      <tr><td>Max 20-ft Wind (mph)</td>${days.map(d => `<td>${d.maxWindMph}</td>`).join("")}</tr>
-      <tr><td>Max Wind Gust (mph)</td>${days.map(d => `<td class="${gustCls(d.maxGustMph)}">${d.maxGustMph}</td>`).join("")}</tr>
-      <tr><td>Daily Peak VPD (kPa)</td>${days.map(d => `<td class="${vpdCls(d.vpd)}">${d.vpd}</td>`).join("")}</tr>
+      <tr><td>Record Type (O/F)</td>${days.map(d => `<td>${d.recType}</td>`).join("")}</tr>
+      <tr><td>ERC Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.ercPct}</td>`).join("")}</tr>
+      <tr><td>BI Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.biPct)}">${d.biPct}</td>`).join("")}</tr>
+      <tr><td>SFDI Rating</td>${days.map(d => `<td class="${d.sfdi === "High" ? "dng-high" : d.sfdi === "Moderate" ? "dng-mod" : "dng-low"}">${d.sfdi}</td>`).join("")}</tr>
+      <tr><td>10-Hour FM (%)</td>${days.map(d => `<td>${d.fm10}</td>`).join("")}</tr>
+      <tr><td>100-Hour FM (%)</td>${days.map(d => `<td>${d.fm100}</td>`).join("")}</tr>
+      <tr><td>Max Temp (°F)</td>${days.map(d => `<td>${d.maxTF}</td>`).join("")}</tr>
+      <tr><td>Min Temp (°F)</td>${days.map(d => `<td>${d.minTF}</td>`).join("")}</tr>
+      <tr><td>Min RH (%)</td>${days.map(d => `<td class="${rhCls(d.minRh)}">${d.minRh}</td>`).join("")}</tr>
+      <tr><td>Max Wind (mph)</td>${days.map(d => `<td>${d.maxWindMph}</td>`).join("")}</tr>
+      <tr><td>Max Gust (mph)</td>${days.map(d => `<td class="${gustCls(d.maxGustMph)}">${d.maxGustMph}</td>`).join("")}</tr>
+      <tr><td>Precip Prob (%)</td>${days.map(d => `<td>${d.pop}</td>`).join("")}</tr>
+      <tr><td>VPD Bound (kPa)</td>${days.map(d => `<td class="${vpdCls(d.vpd)}">${d.vpd}</td>`).join("")}</tr>
       <tr><td>Surface HDWI</td>${days.map(d => `<td>${d.hdwi}</td>`).join("")}</tr>
-      <tr><td>Max Mixing Height (ft AGL)</td>${days.map(d => `<td>${d.mixFt.toLocaleString()}</td>`).join("")}</tr>
       <tr><td>Smoke Ventilation (kt-ft)</td>${days.map(d => `<td class="${ventCls(d.ventRate)}">${d.ventRate.toLocaleString()}</td>`).join("")}</tr>
-      <tr><td>Precip Probability (%)</td>${days.map(d => `<td>${d.pop}%</td>`).join("")}</tr>
     </tbody>
   `;
 }
@@ -747,22 +773,6 @@ async function inspectHistoricalFire(idx) {
 }
 
 function closeFireModal() { document.getElementById("fireModal").style.display = "none"; }
-
-// MODULAR REPORT EXPORT
-function openReportModal() { document.getElementById("reportModal").style.display = "flex"; }
-function closeReportModal() { document.getElementById("reportModal").style.display = "none"; }
-
-function generateModularPdf() {
-  closeReportModal();
-  document.getElementById("tabOverview").classList.toggle("print-include", document.getElementById("chkRepNws").checked);
-  document.getElementById("tabErc").classList.toggle("print-include", document.getElementById("chkRepErc").checked);
-  document.getElementById("tabMoisture").classList.toggle("print-include", document.getElementById("chkRepMoist").checked);
-  document.getElementById("tabOutlooks").classList.toggle("print-include", document.getElementById("chkRepOutlooks").checked);
-  document.getElementById("tabMatrices").classList.toggle("print-include", document.getElementById("chkRepMatrices").checked);
-  document.getElementById("tabRiskMatrix").classList.toggle("print-include", document.getElementById("chkRepRisk").checked);
-  document.getElementById("tabHistory").classList.toggle("print-include", document.getElementById("chkRepHist").checked);
-  setTimeout(() => window.print(), 200);
-}
 
 function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
