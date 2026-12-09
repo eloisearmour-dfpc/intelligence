@@ -82,7 +82,7 @@ const CO_TOWNS = [
 ];
 
 let alertsMap, spcMap, pickerMap, riskMap, modalMap;
-let activeAlertsLayer, riskPinMarker;
+let activeAlertsLayer, riskPinMarker, riskChartInstance;
 let slotMarkers = [null, null, null, null];
 let selectedRiskRawsIds = new Set(["053605", "053603", "053903"]);
 let currentRiskCoords = { lat: 39.3722, lon: -104.8561, label: "Castle Rock, CO" };
@@ -92,6 +92,7 @@ let currentHistoryMatches = [];
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme(localStorage.getItem("dfpc_theme") || "light");
   initHeaderDates();
+  loadLivePreparednessLevels();
   initAlertsMap();
   initSpcColoradoMap();
   initMatrixPickerAndGrids();
@@ -108,10 +109,21 @@ function initHeaderDates() {
     `Week of ${now.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })}`;
 }
 
-function toggleAdvisoryMode() {
-  const badge = document.getElementById("advisoryBadge");
-  const isSpecial = badge.classList.toggle("special");
-  badge.textContent = isSpecial ? "SPECIAL WIND / RED FLAG ADVISORY" : "STANDARD WEEKLY OUTLOOK";
+// LIVE PREPAREDNESS LEVELS FROM NIFC / GACC SERVICE
+async function loadLivePreparednessLevels() {
+  try {
+    const url = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/GACC_Boundaries_Current/FeatureServer/0/query?where=GACCName%20LIKE%20'%25Rocky%20Mountain%25'&outFields=*&f=json";
+    const res = await fetch(url);
+    const data = await res.json();
+    const attr = data.features?.[0]?.attributes || {};
+    const rmaPl = attr.PreparednessLevel || attr.PL || attr.GACC_PL || "1";
+    const natPl = attr.NationalPL || attr.NAT_PL || "1";
+    document.getElementById("liveRmaPl").textContent = `PL ${rmaPl}`;
+    document.getElementById("liveNatPl").textContent = `PL ${natPl}`;
+  } catch (_) {
+    document.getElementById("liveRmaPl").textContent = "PL 1";
+    document.getElementById("liveNatPl").textContent = "PL 1";
+  }
 }
 
 function toggleTheme() {
@@ -166,7 +178,7 @@ function addEsriTopoAndBoundaries(targetMap) {
     .catch(() => {});
 }
 
-// TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS
+// TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS (AUTOMATICALLY SETS HEADER POSTURE BADGE)
 async function loadAllAFDs() {
   for (const wfo of ["BOU", "PUB", "GJT", "GLD"]) {
     const el = document.getElementById(`afd-${wfo}`);
@@ -200,6 +212,7 @@ function initAlertsMap() {
 
 async function loadActiveNwsAlerts() {
   const listEl = document.getElementById("alertsList");
+  const badge = document.getElementById("advisoryBadge");
   listEl.innerHTML = "Fetching live Colorado NWS alerts...";
   if (activeAlertsLayer && alertsMap) alertsMap.removeLayer(activeAlertsLayer);
 
@@ -207,6 +220,19 @@ async function loadActiveNwsAlerts() {
     const res = await fetch("https://api.weather.gov/alerts/active?area=CO", { headers: NWS_HEADERS });
     const data = await res.json();
     const features = data.features || [];
+
+    // Automatically update header posture badge based on actual NWS alerts
+    const events = features.map(f => (f.properties?.event || "").toLowerCase());
+    if (events.some(e => e.includes("red flag"))) {
+      badge.className = "badge-pill special";
+      badge.textContent = "ACTIVE RED FLAG WARNING";
+    } else if (events.some(e => e.includes("fire weather") || e.includes("high wind"))) {
+      badge.className = "badge-pill watch";
+      badge.textContent = "HIGH WIND / FIRE WX ADVISORY";
+    } else {
+      badge.className = "badge-pill";
+      badge.textContent = "STANDARD WEEKLY OUTLOOK";
+    }
 
     if (!features.length) {
       listEl.innerHTML = `<div class="alert-item wind">No active NWS watches, warnings, or advisories in Colorado right now.</div>`;
@@ -250,6 +276,8 @@ async function loadActiveNwsAlerts() {
       return `<div class="alert-item ${isFire ? "" : "wind"}"><strong>${p.event}</strong><br><span>${p.areaDesc}</span></div>`;
     }).join("");
   } catch (_) {
+    badge.className = "badge-pill";
+    badge.textContent = "STANDARD WEEKLY OUTLOOK";
     listEl.innerHTML = `<div class="alert-item">Alerts feed unavailable.</div>`;
   }
 }
@@ -421,7 +449,7 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 6: POINT-SPECIFIC FIRE RISK MATRIX + NEARBY RAWS MULTI-SELECT
+// TAB 6: POINT-SPECIFIC FIRE RISK MATRIX + CONTEXT CHART
 function initRiskMatrixTab() {
   const sel = document.getElementById("riskTownSelect");
   CO_TOWNS.forEach((t, i) => {
@@ -490,7 +518,6 @@ function toggleRiskRaws(id, isChecked) {
   if (isChecked) selectedRiskRawsIds.add(id);
   else if (selectedRiskRawsIds.size > 1) selectedRiskRawsIds.delete(id);
 
-  // Update pill styling
   document.querySelectorAll("#riskRawsSelector .raws-pill").forEach(lbl => {
     const inp = lbl.querySelector("input");
     lbl.classList.toggle("active", inp.checked);
@@ -509,13 +536,13 @@ async function evaluatePointRisk() {
   const avgBiPct = Math.round(group.reduce((a, s) => a + s.biPctl, 0) / group.length);
   const avgFm10 = +(group.reduce((a, s) => a + s.fm10, 0) / group.length).toFixed(1);
   const avgFm100 = +(group.reduce((a, s) => a + s.fm100, 0) / group.length).toFixed(1);
-  const sfdi = avgErcPct >= 85 && avgBiPct >= 85 ? "High" : (avgErcPct >= 60 ? "Moderate" : "Low");
+  const dangerLevel = avgErcPct >= 90 ? "Very High" : avgErcPct >= 75 ? "High" : avgErcPct >= 50 ? "Moderate" : "Low";
 
   document.getElementById("rkErc").textContent = avgErc;
-  document.getElementById("rkErcPct").textContent = `${avgErcPct}th percentile`;
+  document.getElementById("rkErcPct").textContent = `${avgErcPct}th %ile (90th = 45)`;
   document.getElementById("rkBi").textContent = avgBi;
-  document.getElementById("rkBiPct").textContent = `${avgBiPct}th percentile`;
-  document.getElementById("rkSfdi").textContent = sfdi;
+  document.getElementById("rkBiPct").textContent = `${avgBiPct}th %ile (90th = 38)`;
+  document.getElementById("rkDanger").textContent = dangerLevel;
   document.getElementById("rkFm").textContent = `${avgFm10}% / ${avgFm100}%`;
 
   const tableEl = document.getElementById("pointRiskMatrixTable");
@@ -528,13 +555,13 @@ async function evaluatePointRisk() {
       `Selected Point: ${locName} (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°W) • ${group.length} RAWS Selected`;
 
     const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
-    renderPointRiskTable(tableEl, gd.properties, { avgErcPct, avgBiPct, sfdi, avgFm10, avgFm100 });
+    renderPointRiskTableAndChart(tableEl, gd.properties, { avgErc, avgErcPct, avgBi, avgBiPct, dangerLevel, avgFm10, avgFm100 });
   } catch (e) {
     tableEl.innerHTML = `<tbody><tr><td>Unable to load NWS grid for this point (${e.message}).</td></tr></tbody>`;
   }
 }
 
-function renderPointRiskTable(tableEl, props, rawsGroup) {
+function renderPointRiskTableAndChart(tableEl, props, rawsGroup) {
   const byDay = {};
   const add = (param, key) => {
     (param?.values || []).forEach(v => {
@@ -573,10 +600,10 @@ function renderPointRiskTable(tableEl, props, rawsGroup) {
     const ventRate = mixFt * transKt;
     return {
       date,
-      recType: idx === 0 ? "O" : "F",
+      recType: idx === 0 ? "Observed" : "Forecast",
       ercPct: rawsGroup.avgErcPct,
       biPct: rawsGroup.avgBiPct,
-      sfdi: rawsGroup.sfdi,
+      dangerLevel: rawsGroup.dangerLevel,
       fm10: rawsGroup.avgFm10,
       fm100: rawsGroup.avgFm100,
       maxTF, minTF, minRh, maxWindMph, maxGustMph,
@@ -584,6 +611,29 @@ function renderPointRiskTable(tableEl, props, rawsGroup) {
       vpd, hdwi, mixFt, ventRate
     };
   });
+
+  // Render context chart comparing Mean ERC & BI against 90th percentile reference
+  if (typeof Chart !== "undefined") {
+    if (riskChartInstance) riskChartInstance.destroy();
+    riskChartInstance = new Chart(document.getElementById("riskContextChart"), {
+      type: "bar",
+      data: {
+        labels: ["Mean ERC (Selected RAWS)", "90th %ile ERC Threshold", "Mean Burning Index (BI)", "90th %ile BI Threshold"],
+        datasets: [{
+          data: [rawsGroup.avgErc, 45, rawsGroup.avgBi, 38],
+          backgroundColor: ["#0284c7", "#eab308", "#f97316", "#dc2626"],
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, max: 60 } }
+      }
+    });
+  }
 
   const pctlCls = v => v >= 90 ? "dng-crit" : v >= 75 ? "dng-high" : v >= 50 ? "dng-mod" : "dng-low";
   const rhCls = v => v <= 15 ? "dng-crit" : v <= 22 ? "dng-high" : v <= 30 ? "dng-mod" : "dng-low";
@@ -596,10 +646,10 @@ function renderPointRiskTable(tableEl, props, rawsGroup) {
       <tr><th>VARIABLE / DAY</th>${days.map(d => `<th>${d.date}</th>`).join("")}</tr>
     </thead>
     <tbody>
-      <tr><td>Record Type (O/F)</td>${days.map(d => `<td>${d.recType}</td>`).join("")}</tr>
+      <tr><td>Data Status</td>${days.map(d => `<td><strong>${d.recType}</strong></td>`).join("")}</tr>
       <tr><td>ERC Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.ercPct}</td>`).join("")}</tr>
       <tr><td>BI Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.biPct)}">${d.biPct}</td>`).join("")}</tr>
-      <tr><td>SFDI Rating</td>${days.map(d => `<td class="${d.sfdi === "High" ? "dng-high" : d.sfdi === "Moderate" ? "dng-mod" : "dng-low"}">${d.sfdi}</td>`).join("")}</tr>
+      <tr><td>Local Fire Danger</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.dangerLevel}</td>`).join("")}</tr>
       <tr><td>10-Hour FM (%)</td>${days.map(d => `<td>${d.fm10}</td>`).join("")}</tr>
       <tr><td>100-Hour FM (%)</td>${days.map(d => `<td>${d.fm100}</td>`).join("")}</tr>
       <tr><td>Max Temp (°F)</td>${days.map(d => `<td>${d.maxTF}</td>`).join("")}</tr>
