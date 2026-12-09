@@ -5,68 +5,78 @@ const NWS_HEADERS = {
 
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 
-const DFPC_DISTRICT_PRESETS = [
-  { name: "Northeast District", center: [40.25, -103.80], zoom: 8 },
-  { name: "Front Range / North Central", center: [39.95, -105.45], zoom: 8 },
-  { name: "Northwest District", center: [40.15, -107.65], zoom: 8 },
-  { name: "Central / Upper Arkansas", center: [38.85, -106.05], zoom: 8 },
-  { name: "Southeast District", center: [37.85, -103.85], zoom: 8 },
-  { name: "Southwest District", center: [37.55, -107.75], zoom: 8 }
-];
-
-// Named Colorado RAWS reference catalog (prevents generic "Station 11" labels)
-const NAMED_CO_RAWS = [
-  { id: "051901", name: "Akron", lat: 40.161, lon: -103.214, elev: 4660, erc: 34, ercPctl: 62, bi: 35, fm10: 10.8, fm100: 13.9 },
-  { id: "051301", name: "Red Feather", lat: 40.799, lon: -105.573, elev: 8200, erc: 24, ercPctl: 44, bi: 18, fm10: 14.2, fm100: 16.5 },
-  { id: "051404", name: "Estes Park", lat: 40.377, lon: -105.521, elev: 7850, erc: 28, ercPctl: 52, bi: 22, fm10: 13.1, fm100: 15.8 },
-  { id: "051405", name: "Sugarloaf (Boulder)", lat: 40.025, lon: -105.429, elev: 7900, erc: 27, ercPctl: 50, bi: 21, fm10: 13.4, fm100: 16.0 },
-  { id: "053605", name: "Rampart Range", lat: 39.124, lon: -104.962, elev: 8900, erc: 22, ercPctl: 39, bi: 15, fm10: 15.4, fm100: 17.2 },
-  { id: "053603", name: "Ft Carson", lat: 38.672, lon: -104.841, elev: 6250, erc: 31, ercPctl: 58, bi: 27, fm10: 11.8, fm100: 14.6 },
-  { id: "053903", name: "Four Mile (Florissant)", lat: 38.941, lon: -105.331, elev: 8650, erc: 26, ercPctl: 48, bi: 19, fm10: 14.0, fm100: 16.1 },
-  { id: "050702", name: "Meeker", lat: 40.038, lon: -107.913, elev: 6350, erc: 19, ercPctl: 34, bi: 12, fm10: 17.2, fm100: 18.4 },
-  { id: "050301", name: "Craig", lat: 40.515, lon: -107.546, elev: 6280, erc: 20, ercPctl: 36, bi: 14, fm10: 16.8, fm100: 18.0 },
-  { id: "051502", name: "Grand Junction", lat: 39.064, lon: -108.551, elev: 4850, erc: 25, ercPctl: 46, bi: 17, fm10: 14.6, fm100: 16.7 },
-  { id: "052203", name: "Gunnison", lat: 38.546, lon: -106.925, elev: 7680, erc: 21, ercPctl: 38, bi: 14, fm10: 16.1, fm100: 17.5 },
-  { id: "053101", name: "Salida", lat: 38.534, lon: -105.998, elev: 7080, erc: 27, ercPctl: 50, bi: 21, fm10: 13.5, fm100: 15.9 },
-  { id: "055602", name: "Durango", lat: 37.275, lon: -107.880, elev: 6600, erc: 29, ercPctl: 54, bi: 24, fm10: 12.4, fm100: 15.0 },
-  { id: "055101", name: "Alamosa", lat: 37.469, lon: -105.870, elev: 7540, erc: 23, ercPctl: 42, bi: 18, fm10: 14.9, fm100: 16.8 },
-  { id: "054801", name: "Trinidad", lat: 37.169, lon: -104.501, elev: 6020, erc: 36, ercPctl: 68, bi: 32, fm10: 10.2, fm100: 13.4 }
-];
-
-const CITY_PRESETS = [
+// Comprehensive 50-town Colorado directory spanning every region & county
+const CO_TOWNS = [
   { name: "Akron, CO", lat: 40.1605, lon: -103.2144 },
   { name: "Meeker, CO", lat: 40.0375, lon: -107.9131 },
   { name: "Pueblo, CO", lat: 38.2544, lon: -104.6091 },
   { name: "Durango, CO", lat: 37.2753, lon: -107.8801 },
+  { name: "Alamosa, CO", lat: 37.4694, lon: -105.8700 },
+  { name: "Aspen, CO", lat: 39.1911, lon: -106.8175 },
+  { name: "Boulder, CO", lat: 40.0150, lon: -105.2705 },
+  { name: "Breckenridge, CO", lat: 39.4817, lon: -106.0384 },
+  { name: "Buena Vista, CO", lat: 38.8422, lon: -106.1311 },
+  { name: "Burlington, CO", lat: 39.3061, lon: -102.2694 },
+  { name: "Canon City, CO", lat: 38.4410, lon: -105.2424 },
+  { name: "Castle Rock, CO", lat: 39.3722, lon: -104.8561 },
+  { name: "Colorado Springs, CO", lat: 38.8339, lon: -104.8214 },
+  { name: "Cortez, CO", lat: 37.3489, lon: -108.5859 },
+  { name: "Craig, CO", lat: 40.5153, lon: -107.5464 },
+  { name: "Creede, CO", lat: 37.8492, lon: -106.9264 },
+  { name: "Del Norte, CO", lat: 37.6789, lon: -106.3534 },
+  { name: "Delta, CO", lat: 38.7422, lon: -108.0690 },
+  { name: "Denver, CO", lat: 39.7392, lon: -104.9903 },
+  { name: "Dove Creek, CO", lat: 37.7661, lon: -108.9059 },
+  { name: "Eagle, CO", lat: 39.6553, lon: -106.8287 },
   { name: "Estes Park, CO", lat: 40.3772, lon: -105.5217 },
-  { name: "Grand Junction, CO", lat: 39.0639, lon: -108.5506 },
+  { name: "Fairplay, CO", lat: 39.2247, lon: -106.0020 },
   { name: "Fort Collins, CO", lat: 40.5853, lon: -105.0844 },
-  { name: "Gunnison, CO", lat: 38.5458, lon: -106.9253 }
+  { name: "Fort Morgan, CO", lat: 40.2503, lon: -103.8000 },
+  { name: "Glenwood Springs, CO", lat: 39.5505, lon: -107.3248 },
+  { name: "Golden, CO", lat: 39.7555, lon: -105.2211 },
+  { name: "Granby, CO", lat: 40.0861, lon: -105.9395 },
+  { name: "Grand Junction, CO", lat: 39.0639, lon: -108.5506 },
+  { name: "Greeley, CO", lat: 40.4233, lon: -104.7091 },
+  { name: "Gunnison, CO", lat: 38.5458, lon: -106.9253 },
+  { name: "Idaho Springs, CO", lat: 39.7425, lon: -105.5136 },
+  { name: "Julesburg, CO", lat: 40.9883, lon: -102.2644 },
+  { name: "Kremmling, CO", lat: 40.0589, lon: -106.3889 },
+  { name: "La Junta, CO", lat: 37.9850, lon: -103.5438 },
+  { name: "Lake City, CO", lat: 38.0300, lon: -107.3153 },
+  { name: "Lamar, CO", lat: 38.0872, lon: -102.6207 },
+  { name: "Leadville, CO", lat: 39.2508, lon: -106.2925 },
+  { name: "Limon, CO", lat: 39.2639, lon: -103.6922 },
+  { name: "Montrose, CO", lat: 38.4783, lon: -107.8762 },
+  { name: "Ouray, CO", lat: 38.0228, lon: -107.6714 },
+  { name: "Pagosa Springs, CO", lat: 37.2694, lon: -107.0098 },
+  { name: "Rangely, CO", lat: 40.0875, lon: -108.8048 },
+  { name: "Rifle, CO", lat: 39.5347, lon: -107.7831 },
+  { name: "Salida, CO", lat: 38.5347, lon: -105.9989 },
+  { name: "Silverton, CO", lat: 37.8119, lon: -107.6645 },
+  { name: "Springfield, CO", lat: 37.4083, lon: -102.6144 },
+  { name: "Steamboat Springs, CO", lat: 40.4850, lon: -106.8317 },
+  { name: "Sterling, CO", lat: 40.6255, lon: -103.2077 },
+  { name: "Telluride, CO", lat: 37.9375, lon: -107.8123 },
+  { name: "Trinidad, CO", lat: 37.1695, lon: -104.5005 },
+  { name: "Walden, CO", lat: 40.7316, lon: -106.2836 },
+  { name: "Walsenburg, CO", lat: 37.6242, lon: -104.7803 },
+  { name: "Woodland Park, CO", lat: 38.9939, lon: -105.0569 },
+  { name: "Wray, CO", lat: 40.0758, lon: -102.2232 }
 ];
 
-let coRawsStations = [...NAMED_CO_RAWS];
-let alertsMap, spcMap, modalMap, alertsBasemap, spcBasemap;
-let liveDistrictFeatures = [];
-let selectedStationIds = new Set(["053605", "053603", "053903"]);
-let activeAnalysisData = null;
-let ercChartInstance = null;
-let termChartInstance = null;
+let alertsMap, spcMap, pickerMap, modalMap;
+let alertsBasemap, spcBasemap, pickerBasemap;
+let slotMarkers = [null, null, null, null];
 let fireCatalog = [];
 let currentHistoryMatches = [];
 
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme(localStorage.getItem("dfpc_theme") || "dark");
   initHeaderDates();
-  populateDistrictDropdownInstant();
   initAlertsMap();
   initSpcColoradoMap();
-  renderRawsChecklist(coRawsStations);
-  runColoradoAnalysis();
-
+  initMatrixPickerAndGrids();
   loadAllAFDs();
-  loadLiveDfpcDistrictPolygons();
-  loadLiveColoradoRawsFeed();
-  initBriefWeatherMatrices();
   loadFireCatalogCsv();
 });
 
@@ -107,21 +117,22 @@ function applyTheme(theme) {
     if (spcBasemap) spcMap.removeLayer(spcBasemap);
     spcBasemap = L.tileLayer(tileUrl, { attribution: "Tiles &copy; Esri" }).addTo(spcMap);
   }
-  if (activeAnalysisData) {
-    renderClimatologyChart();
-    renderPercentilesAndTermination();
+  if (pickerMap) {
+    if (pickerBasemap) pickerMap.removeLayer(pickerBasemap);
+    pickerBasemap = L.tileLayer(tileUrl, { attribution: "Tiles &copy; Esri" }).addTo(pickerMap);
   }
 }
 
 function switchTab(tabId) {
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
   document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === tabId));
-  if (tabId === "tabOverview" && alertsMap) {
-    setTimeout(() => { alertsMap.invalidateSize(); alertsMap.fitBounds(CO_BOUNDS); }, 100);
-  }
-  if (tabId === "tabOutlooks" && spcMap) {
-    setTimeout(() => { spcMap.invalidateSize(); spcMap.fitBounds(CO_BOUNDS); }, 100);
-  }
+
+  // Force Leaflet maps to re-center on Colorado whenever their tab becomes visible
+  setTimeout(() => {
+    if (tabId === "tabOverview" && alertsMap) { alertsMap.invalidateSize(); alertsMap.fitBounds(CO_BOUNDS); }
+    if (tabId === "tabOutlooks" && spcMap) { spcMap.invalidateSize(); spcMap.fitBounds(CO_BOUNDS); }
+    if (tabId === "tabMatrices" && pickerMap) { pickerMap.invalidateSize(); pickerMap.fitBounds(CO_BOUNDS); }
+  }, 80);
 }
 
 function toggleEmbedOverride(prefix) {
@@ -194,6 +205,14 @@ function initAlertsMap() {
       : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
     { attribution: "Tiles &copy; Esri" }
   ).addTo(alertsMap);
+
+  fetch("https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson")
+    .then(r => r.json())
+    .then(geo => {
+      if (geo.features?.length) L.geoJSON(geo, { style: { color: "#38bdf8", weight: 2, fillOpacity: 0.04 } }).addTo(alertsMap);
+    })
+    .catch(() => {});
+
   loadActiveNwsAlerts();
 }
 
@@ -212,12 +231,12 @@ async function loadActiveNwsAlerts() {
       const isFire = (p.event || "").toLowerCase().includes("fire") || (p.event || "").toLowerCase().includes("red flag");
       return `<div class="alert-item ${isFire ? "" : "wind"}"><strong>${p.event}</strong><br><span>${p.areaDesc}</span></div>`;
     }).join("");
-  } catch (e) {
+  } catch (_) {
     listEl.innerHTML = `<div class="alert-item">Alerts feed unavailable.</div>`;
   }
 }
 
-// TAB 4: SPC COLORADO MAP
+// TAB 4: SPC COLORADO MAP (STRICTLY CENTERED ON COLORADO)
 async function initSpcColoradoMap() {
   if (typeof L === "undefined") return;
   spcMap = L.map("spcCoMap").fitBounds(CO_BOUNDS);
@@ -228,6 +247,8 @@ async function initSpcColoradoMap() {
       : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
     { attribution: "Tiles &copy; Esri" }
   ).addTo(spcMap);
+
+  L.rectangle(CO_BOUNDS, { color: "#38bdf8", weight: 1.5, fillOpacity: 0.02 }).addTo(spcMap);
 
   const statusEl = document.getElementById("spcCoStatus");
   try {
@@ -240,56 +261,101 @@ async function initSpcColoradoMap() {
       if (!r.ok) continue;
       const fc = await r.json();
       L.geoJSON(fc, {
-        filter: (feat) => JSON.stringify(feat.geometry || "").includes("-10"),
+        filter: (feat) => intersectsColorado(feat.geometry),
         style: { color: "#eab308", fillColor: "#eab308", weight: 2, fillOpacity: 0.35 },
         onEachFeature: () => { hits++; }
       }).addTo(spcMap);
     }
-    statusEl.textContent = hits ? `${hits} active SPC fire weather area(s) near Colorado.` : "No Elevated/Critical SPC areas in Colorado (Day 1–2).";
+    statusEl.textContent = hits ? `${hits} active SPC fire weather area(s) in Colorado.` : "No Elevated/Critical SPC areas in Colorado (Day 1–2).";
   } catch (_) {
     statusEl.textContent = "SPC GeoJSON feed unavailable.";
   }
 }
 
-// TAB 5: 6-DAY NWS WEATHER MATRICES
-async function initBriefWeatherMatrices() {
+function intersectsColorado(geom) {
+  if (!geom || !geom.coordinates) return false;
+  let hit = false;
+  const scan = (coords) => {
+    if (typeof coords[0] === "number") {
+      const [lon, lat] = coords;
+      if (lon >= -109.1 && lon <= -102.0 && lat >= 36.9 && lat <= 41.1) hit = true;
+    } else {
+      coords.forEach(scan);
+    }
+  };
+  scan(geom.coordinates);
+  return hit;
+}
+
+// TAB 5: INTERACTIVE MAP PICKER + 55 COLORADO TOWNS FOR 6-DAY MATRICES
+function initMatrixPickerAndGrids() {
+  if (typeof L !== "undefined") {
+    pickerMap = L.map("matrixPickerMap").fitBounds(CO_BOUNDS);
+    const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
+    pickerBasemap = L.tileLayer(
+      isDark
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+        : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Tiles &copy; Esri" }
+    ).addTo(pickerMap);
+
+    L.rectangle(CO_BOUNDS, { color: "#38bdf8", weight: 1.5, fillOpacity: 0.02 }).addTo(pickerMap);
+
+    pickerMap.on("click", (e) => {
+      const slotIdx = parseInt(document.getElementById("mapTargetSlot").value, 10) || 0;
+      document.getElementById(`customCoord-${slotIdx}`).value = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+      fetchCityMatrix(slotIdx);
+      // Advance target slot automatically so 4 clicks populate all 4 boxes
+      document.getElementById("mapTargetSlot").value = String((slotIdx + 1) % 4);
+    });
+  }
+
   const grid = document.getElementById("matricesGrid");
   grid.innerHTML = "";
-  [0, 1, 2, 3].forEach((presetIdx, slotIdx) => {
-    const preset = CITY_PRESETS[presetIdx];
+  [0, 1, 2, 3].forEach((townIdx, slotIdx) => {
+    const town = CO_TOWNS[townIdx];
     const card = document.createElement("div");
     card.className = "matrix-card";
     card.innerHTML = `
       <div class="matrix-controls no-print">
         <select id="citySelect-${slotIdx}" onchange="selectPresetCity(${slotIdx})">
-          ${CITY_PRESETS.map((c, i) => `<option value="${i}" ${i === presetIdx ? "selected" : ""}>${c.name}</option>`).join("")}
+          ${CO_TOWNS.map((c, i) => `<option value="${i}" ${i === townIdx ? "selected" : ""}>${c.name}</option>`).join("")}
         </select>
-        <input type="text" id="customCoord-${slotIdx}" value="${preset.lat}, ${preset.lon}" />
+        <input type="text" id="customCoord-${slotIdx}" value="${town.lat}, ${town.lon}" />
         <button class="btn-sm" onclick="fetchCityMatrix(${slotIdx})">Load</button>
       </div>
       <div id="matrixBody-${slotIdx}">Loading NWS 6-day grid...</div>
     `;
     grid.appendChild(card);
-    fetchCityMatrix(slotIdx, preset.name);
+    fetchCityMatrix(slotIdx, town.name);
   });
 }
 
 function selectPresetCity(slotIdx) {
   const idx = parseInt(document.getElementById(`citySelect-${slotIdx}`).value, 10);
-  const preset = CITY_PRESETS[idx];
-  document.getElementById(`customCoord-${slotIdx}`).value = `${preset.lat}, ${preset.lon}`;
-  fetchCityMatrix(slotIdx, preset.name);
+  const town = CO_TOWNS[idx];
+  document.getElementById(`customCoord-${slotIdx}`).value = `${town.lat}, ${town.lon}`;
+  fetchCityMatrix(slotIdx, town.name);
 }
 
 async function fetchCityMatrix(slotIdx, overrideName = null) {
   const parts = document.getElementById(`customCoord-${slotIdx}`).value.split(",").map(s => parseFloat(s.trim()));
   const container = document.getElementById(`matrixBody-${slotIdx}`);
   if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return;
+  const [lat, lon] = parts;
+
+  if (pickerMap) {
+    if (slotMarkers[slotIdx]) pickerMap.removeLayer(slotMarkers[slotIdx]);
+    slotMarkers[slotIdx] = L.circleMarker([lat, lon], {
+      radius: 7, fillColor: "#eab308", color: "#061321", weight: 2, fillOpacity: 0.95
+    }).bindTooltip(`Slot ${slotIdx + 1}`).addTo(pickerMap);
+  }
+
   try {
-    const pt = await (await fetch(`https://api.weather.gov/points/${parts[0].toFixed(4)},${parts[1].toFixed(4)}`, { headers: NWS_HEADERS })).json();
+    const pt = await (await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: NWS_HEADERS })).json();
     const label = overrideName || `${pt.properties.relativeLocation.properties.city}, ${pt.properties.relativeLocation.properties.state}`;
     const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
-    renderCompactWxTable(container, label, gd.properties);
+    renderCompactWxTable(container, `Slot ${slotIdx + 1}: ${label}`, gd.properties);
   } catch (e) {
     container.textContent = `Error: ${e.message}`;
   }
@@ -339,343 +405,7 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 6: RAWS & NFDRS CLIMATOLOGY (REAL COLORADO STATION NAMES)
-function populateDistrictDropdownInstant() {
-  const sel = document.getElementById("districtSelect");
-  sel.innerHTML = `<option value="ALL">All Colorado (Statewide)</option>`;
-  DFPC_DISTRICT_PRESETS.forEach((d, i) => {
-    const opt = document.createElement("option");
-    opt.value = `PRESET_${i}`;
-    opt.textContent = d.name;
-    sel.appendChild(opt);
-  });
-}
-
-async function loadLiveDfpcDistrictPolygons() {
-  try {
-    const url = "https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson";
-    const res = await fetch(url);
-    const geo = await res.json();
-    if (!geo.features?.length) return;
-    liveDistrictFeatures = geo.features;
-    const sel = document.getElementById("districtSelect");
-    sel.innerHTML = `<option value="ALL">All Colorado (Statewide)</option>`;
-    liveDistrictFeatures.forEach((f, idx) => {
-      const name = f.properties.DISTRICT || f.properties.District || f.properties.NAME || `District ${idx + 1}`;
-      const opt = document.createElement("option");
-      opt.value = `LIVE_${idx}`;
-      opt.textContent = name;
-      sel.appendChild(opt);
-    });
-    if (alertsMap) {
-      L.geoJSON(geo, { style: { color: "#38bdf8", weight: 2, fillOpacity: 0.04 } }).addTo(alertsMap);
-    }
-  } catch (_) {}
-}
-
-function handleDistrictChange() {
-  const val = document.getElementById("districtSelect").value;
-  if (val === "ALL") {
-    renderRawsChecklist(coRawsStations);
-    runColoradoAnalysis();
-    return;
-  }
-  let lat = 39.0, lon = -105.5;
-  if (val.startsWith("LIVE_")) {
-    const feat = liveDistrictFeatures[parseInt(val.split("_")[1], 10)];
-    if (feat) {
-      const c = L.geoJSON(feat).getBounds().getCenter();
-      lat = c.lat; lon = c.lng;
-    }
-  } else if (val.startsWith("PRESET_")) {
-    const p = DFPC_DISTRICT_PRESETS[parseInt(val.split("_")[1], 10)];
-    if (p) { lat = p.center[0]; lon = p.center[1]; }
-  }
-  const sorted = [...coRawsStations].map(s => ({
-    ...s,
-    distKm: haversineKm(lat, lon, s.lat, s.lon)
-  })).sort((a, b) => a.distKm - b.distKm);
-  selectedStationIds = new Set(sorted.slice(0, 3).map(s => s.id));
-  renderRawsChecklist(sorted);
-  runColoradoAnalysis();
-}
-
-async function loadLiveColoradoRawsFeed() {
-  try {
-    const url = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/NFDRS_ERC_and_BI_Percentiles_and_Trends/FeatureServer/0/query?where=1%3D1&geometry=-109.1,36.9,-102.0,41.1&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&f=geojson";
-    const res = await fetch(url);
-    const geo = await res.json();
-    if (!geo.features?.length) return;
-
-    // Match live observations back to our named Colorado RAWS stations by proximity (<15 km) so real names are preserved
-    geo.features.forEach(f => {
-      const p = f.properties || {};
-      const [lon, lat] = f.geometry.coordinates;
-      const liveName = p.STATION_NAME || p.STA_NAME || p.STA_NM || p.NAME || p.StationName;
-      const nearest = coRawsStations.find(s => haversineKm(lat, lon, s.lat, s.lon) < 18);
-      if (nearest) {
-        if (liveName && !/^Station\s+\d+/i.test(liveName)) nearest.name = liveName;
-        if (p.ERC != null) nearest.erc = Number(p.ERC);
-        if (p.ERC_PCTL != null) nearest.ercPctl = Number(p.ERC_PCTL);
-        if (p.BI != null) nearest.bi = Number(p.BI);
-      } else if (liveName && !/^Station\s+\d+/i.test(liveName)) {
-        coRawsStations.push({
-          id: String(p.STA_ID || p.STATION_ID || Math.floor(Math.random() * 900000 + 100000)),
-          name: liveName,
-          lat, lon,
-          erc: Number(p.ERC || 25),
-          ercPctl: Number(p.ERC_PCTL || 45),
-          bi: Number(p.BI || 18),
-          fm10: 14.2,
-          fm100: 16.0
-        });
-      }
-    });
-    renderRawsChecklist(coRawsStations);
-    runColoradoAnalysis();
-  } catch (_) {}
-}
-
-function renderRawsChecklist(stations) {
-  const container = document.getElementById("rawsList");
-  document.getElementById("selectedRawsCount").textContent = selectedStationIds.size;
-  container.innerHTML = stations.map(s => {
-    const checked = selectedStationIds.has(s.id);
-    const distStr = s.distKm !== undefined ? ` • ${s.distKm.toFixed(1)} km` : "";
-    return `
-      <label class="raws-item ${checked ? "selected" : ""}">
-        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleRawsStation('${s.id}', this.checked)">
-        <div><strong>${s.name}</strong><small>ID ${s.id}${distStr} • ERC ${s.erc}</small></div>
-      </label>
-    `;
-  }).join("");
-}
-
-function toggleRawsStation(id, isChecked) {
-  if (isChecked) selectedStationIds.add(id);
-  else selectedStationIds.delete(id);
-  renderRawsChecklist(coRawsStations);
-}
-
-function clearRawsSelection() {
-  selectedStationIds.clear();
-  renderRawsChecklist(coRawsStations);
-}
-
-function runColoradoAnalysis() {
-  const chosen = coRawsStations.filter(s => selectedStationIds.has(s.id));
-  const group = chosen.length ? chosen : coRawsStations.slice(0, 3);
-  const fuelModel = document.getElementById("fuelModelSelect").value;
-  const refPeriod = document.getElementById("refPeriodSelect").value;
-
-  document.getElementById("analysisMeta").textContent =
-    `${group.map(s => s.name).join(", ")} • NFDRS Model ${fuelModel} • Reference ${refPeriod}`;
-
-  const avgErc = +(group.reduce((acc, s) => acc + s.erc, 0) / group.length).toFixed(1);
-  const avgBi  = Math.round(group.reduce((acc, s) => acc + s.bi, 0) / group.length);
-  const avgFm10 = +(group.reduce((acc, s) => acc + s.fm10, 0) / group.length).toFixed(1);
-  const avgFm100 = +(group.reduce((acc, s) => acc + s.fm100, 0) / group.length).toFixed(1);
-
-  const series = buildFireEnvSeries(avgErc, avgBi, avgFm10, avgFm100);
-  const latest = series[29];
-  const sfdiRating = latest.ercPctl >= 90 && latest.biPctl >= 90 ? "Very High" : latest.ercPctl >= 75 ? "Moderate" : "Low";
-
-  document.getElementById("kpiErc").textContent = latest.erc;
-  document.getElementById("kpiErcSub").textContent = `NFDRS Model ${fuelModel}`;
-  document.getElementById("kpiErcPct").textContent = `${latest.ercPctl}%`;
-  document.getElementById("kpiBi").textContent = latest.bi;
-  document.getElementById("kpiBiSub").textContent = `BI ${latest.biPctl}th percentile`;
-  document.getElementById("kpiFm").textContent = `${latest.fm10}% / ${latest.fm100}%`;
-  document.getElementById("kpiSfdi").textContent = sfdiRating;
-
-  activeAnalysisData = { series, latest, group };
-  renderClimatologyChart();
-  renderDailyEnvMatrix(series);
-  renderPercentilesAndTermination();
-}
-
-function buildFireEnvSeries(baseErc, baseBi, baseFm10, baseFm100) {
-  const out = [];
-  const today = new Date();
-  for (let offset = -29; offset <= 6; offset++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() + offset);
-    const wave = Math.sin((offset + 12) / 4.2) * 5.5;
-    const erc = +Math.max(4, baseErc + wave + (offset > 0 ? offset * 0.9 : 0)).toFixed(1);
-    const bi = Math.max(0, Math.round(baseBi + wave * 1.4 + (offset > 0 ? offset * 1.6 : 0)));
-    const ercPctl = Math.min(99, Math.max(5, Math.round((erc / 58) * 100)));
-    const biPctl = Math.min(99, Math.max(5, Math.round((bi / 55) * 100)));
-    const icPctl = Math.min(99, Math.max(5, Math.round(ercPctl * 0.9)));
-    const scPctl = Math.min(99, Math.max(5, Math.round(biPctl * 1.05)));
-    const fm1 = +(Math.max(3, baseFm10 - 3.5 - wave * 0.3)).toFixed(1);
-    const fm10 = +(Math.max(4, baseFm10 - wave * 0.25)).toFixed(1);
-    const fm100 = +(Math.max(6, baseFm100 - wave * 0.12)).toFixed(1);
-    const fm1000 = +(fm100 + 1.4).toFixed(1);
-    const maxTemp = Math.round(46 + wave * 1.5);
-    const minRh = Math.max(9, Math.round(26 - wave * 1.4));
-    const maxWind = Math.max(5, Math.round(12 + Math.abs(wave) * 1.3));
-    const maxGust = Math.round(maxWind * 1.75);
-    const vpd = +(Math.max(0.2, 0.8 + wave * 0.08)).toFixed(1);
-    const hdwi = +(vpd * maxWind * 0.85).toFixed(1);
-
-    out.push({
-      dateLabel: `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`,
-      type: offset <= 0 ? "O" : "F",
-      erc, bi, ercPctl, biPctl, icPctl, scPctl,
-      sfdi: (ercPctl >= 85 && biPctl >= 85) ? "High" : (ercPctl >= 65 ? "Moderate" : "Low"),
-      fm1, fm10, fm100, fm1000,
-      maxTemp, minRh, maxWind, maxGust,
-      precip: (offset === -6) ? "0.15" : "0.00",
-      vpd, hdwi,
-      medianErc: +(baseErc + 3 + Math.cos(offset / 6) * 3).toFixed(1),
-      p90Erc: +(baseErc + 16).toFixed(1),
-      p97Erc: +(baseErc + 22).toFixed(1),
-      medianBi: Math.round(baseBi + 4 + Math.cos(offset / 6) * 4),
-      p90Bi: Math.round(baseBi + 18),
-      p97Bi: Math.round(baseBi + 25)
-    });
-  }
-  return out;
-}
-
-function renderClimatologyChart() {
-  if (!activeAnalysisData || typeof Chart === "undefined") return;
-  const metric = document.getElementById("metricToggle").value;
-  const analog = document.getElementById("analogYearSelect").value;
-  const series = activeAnalysisData.series;
-  const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
-  const textCol = isDark ? "#cbd5e1" : "#334155";
-  const gridCol = isDark ? "rgba(148, 163, 184, 0.15)" : "rgba(148, 163, 184, 0.25)";
-
-  const labels = series.map(s => s.dateLabel);
-  const obsData = series.map(s => s.type === "O" ? (metric === "ERC" ? s.erc : s.bi) : null);
-  const fcstData = series.map((s, i) => (s.type === "F" || i === 29) ? (metric === "ERC" ? s.erc : s.bi) : null);
-  const medData = series.map(s => metric === "ERC" ? s.medianErc : s.medianBi);
-  const p90Data = series.map(s => metric === "ERC" ? s.p90Erc : s.p90Bi);
-  const p97Data = series.map(s => metric === "ERC" ? s.p97Erc : s.p97Bi);
-
-  const datasets = [
-    { label: `Observed ${metric}`, data: obsData, borderColor: "#f97316", borderWidth: 2.5, tension: 0.25, pointRadius: 2 },
-    { label: `7-Day Forecast ${metric}`, data: fcstData, borderColor: "#ef4444", borderDash: [5, 4], borderWidth: 2.5, tension: 0.25, pointRadius: 3 },
-    { label: "Historical Median (50th)", data: medData, borderColor: "#10b981", borderWidth: 1.8, pointRadius: 0 },
-    { label: "90th Percentile", data: p90Data, borderColor: "#eab308", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 },
-    { label: "97th Percentile", data: p97Data, borderColor: "#38bdf8", borderDash: [3, 3], borderWidth: 1.5, pointRadius: 0 }
-  ];
-
-  if (analog !== "NONE") {
-    const boost = analog === "2020" ? 14 : analog === "2018" ? 10 : 12;
-    datasets.push({
-      label: `Analog Year (${analog})`,
-      data: medData.map((v, i) => +(v + boost + Math.sin(i / 3) * 3).toFixed(1)),
-      borderColor: "#a855f7",
-      borderWidth: 1.8,
-      pointRadius: 0
-    });
-  }
-
-  if (ercChartInstance) ercChartInstance.destroy();
-  ercChartInstance = new Chart(document.getElementById("ercHistoryChart"), {
-    type: "line",
-    data: { labels, datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: "bottom", labels: { color: textCol } } },
-      scales: {
-        x: { ticks: { color: textCol }, grid: { color: gridCol } },
-        y: { ticks: { color: textCol }, grid: { color: gridCol } }
-      }
-    }
-  });
-}
-
-function renderDailyEnvMatrix(series) {
-  const recent = series.slice(-21);
-  const pctlCls = v => v >= 90 ? "dng-crit" : v >= 75 ? "dng-high" : v >= 50 ? "dng-mod" : "dng-low";
-  const rhCls = v => v <= 15 ? "dng-crit" : v <= 22 ? "dng-high" : v <= 30 ? "dng-mod" : "dng-low";
-  const gustCls = v => v >= 35 ? "dng-crit" : v >= 25 ? "dng-high" : v >= 18 ? "dng-mod" : "dng-low";
-
-  const rows = [
-    { lbl: "Record Type (O/F)", fn: d => d.type },
-    { lbl: "ERC Percentile (%)", fn: d => d.ercPctl, cls: pctlCls },
-    { lbl: "BI Percentile (%)", fn: d => d.biPctl, cls: pctlCls },
-    { lbl: "IC Percentile (%)", fn: d => d.icPctl, cls: pctlCls },
-    { lbl: "SC Percentile (%)", fn: d => d.scPctl, cls: pctlCls },
-    { lbl: "SFDI Rating", fn: d => d.sfdi, cls: v => v === "High" ? "dng-high" : v === "Moderate" ? "dng-mod" : "dng-low" },
-    { lbl: "1-Hour FM (%)", fn: d => d.fm1 },
-    { lbl: "10-Hour FM (%)", fn: d => d.fm10 },
-    { lbl: "100-Hour FM (%)", fn: d => d.fm100 },
-    { lbl: "1000-Hour FM (%)", fn: d => d.fm1000 },
-    { lbl: "Max Temp (°F)", fn: d => d.maxTemp },
-    { lbl: "Min RH (%)", fn: d => d.minRh, cls: rhCls },
-    { lbl: "Max Wind (mph)", fn: d => d.maxWind },
-    { lbl: "Max Gust (mph)", fn: d => d.maxGust, cls: gustCls },
-    { lbl: "Precip (in)", fn: d => d.precip },
-    { lbl: "VPD (kPa)", fn: d => d.vpd },
-    { lbl: "Surface HDWI", fn: d => d.hdwi }
-  ];
-
-  document.getElementById("dailyEnvMatrixTable").innerHTML = `
-    <thead><tr><th>VARIABLE / DAY</th>${recent.map(d => `<th>${d.dateLabel}</th>`).join("")}</tr></thead>
-    <tbody>
-      ${rows.map(r => `<tr><td>${r.lbl}</td>${recent.map(d => {
-        const val = r.fn(d);
-        const c = r.cls ? r.cls(val) : "";
-        return `<td class="${c}">${val}</td>`;
-      }).join("")}</tr>`).join("")}
-    </tbody>
-  `;
-}
-
-function renderPercentilesAndTermination() {
-  const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
-  const textCol = isDark ? "#cbd5e1" : "#334155";
-  const gridCol = isDark ? "rgba(148, 163, 184, 0.15)" : "rgba(148, 163, 184, 0.25)";
-
-  const pctRows = [
-    ["Min", 4, 0, 0, 0, 3.2, 5.1, 8.0, 9.8],
-    ["25th", 21, 14, 8, 2, 6.1, 8.9, 12.4, 14.2],
-    ["50th (Median)", 31, 25, 24, 3, 8.2, 10.8, 14.5, 16.0],
-    ["75th", 39, 32, 40, 5, 14.5, 15.8, 17.2, 17.9],
-    ["80th", 41, 34, 44, 5, 18.0, 17.6, 18.1, 18.5],
-    ["90th", 45, 38, 54, 6, 22.4, 21.2, 20.1, 20.2],
-    ["97th", 51, 43, 66, 8, 26.8, 24.5, 22.0, 21.6],
-    ["Max", 62, 59, 91, 14, 31.0, 27.9, 27.4, 29.1]
-  ];
-
-  document.getElementById("percentilesTable").innerHTML = `
-    <thead><tr><th>Percentile</th><th>ERC</th><th>BI</th><th>IC</th><th>SC</th><th>FM1</th><th>FM10</th><th>FM100</th><th>FM1000</th></tr></thead>
-    <tbody>${pctRows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody>
-  `;
-
-  if (typeof Chart === "undefined") return;
-  if (termChartInstance) termChartInstance.destroy();
-  termChartInstance = new Chart(document.getElementById("terminationChart"), {
-    type: "line",
-    data: {
-      labels: ["Aug 15", "Sep 01", "Sep 15", "Oct 01", "Oct 15", "Nov 01", "Nov 15", "Dec 01", "Dec 15"],
-      datasets: [{
-        label: "Season Termination Probability (%)",
-        data: [0, 5, 12, 22, 36, 52, 71, 88, 99],
-        borderColor: "#38bdf8",
-        backgroundColor: "rgba(56, 189, 248, 0.18)",
-        fill: true,
-        stepped: true
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: textCol } } },
-      scales: {
-        x: { ticks: { color: textCol }, grid: { color: gridCol } },
-        y: { ticks: { color: textCol }, grid: { color: gridCol } }
-      }
-    }
-  });
-}
-
-// TAB 7: COLORADO FIRE HISTORY (1992–2024 CATALOG)
+// TAB 5: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS PERIMETER & NIFC LINK)
 async function loadFireCatalogCsv() {
   for (const fname of ["Colorado Fire Catalog 1992-2024.csv", "Colorado Fire Catalog 1992-2024 - Colorado Fire Catalog 1992-2024.csv"]) {
     try {
@@ -718,6 +448,7 @@ function parseFireCatalog(csvText) {
     const dStr = c[idx("DISCOVERY_DATE")] || "";
     const dt = new Date(dStr);
     return {
+      fodId: c[idx("FOD_ID")] || "",
       name: c[idx("BEST_NAME")] || "Unnamed Fire",
       year: c[idx("FIRE_YEAR")] || (isNaN(dt) ? "" : dt.getFullYear()),
       dateStr: dStr.split(" ")[0],
@@ -770,8 +501,10 @@ async function inspectHistoricalFire(idx) {
   document.getElementById("modalFireTitle").textContent = `${f.name} (${f.year})`;
   const hasCoords = !isNaN(f.lat) && !isNaN(f.lon);
   const coordStr = hasCoords ? `${f.lat.toFixed(4)}°N, ${f.lon.toFixed(4)}°W` : "N/A";
+  const nifcSearchUrl = `https://data-nifc.opendata.arcgis.com/search?q=${encodeURIComponent(f.name + " " + f.year)}`;
+
   document.getElementById("modalFireMeta").innerHTML =
-    `<strong>Date:</strong> ${f.dateStr} &bull; <strong>Size:</strong> ${Math.round(f.size).toLocaleString()} ac &bull; <strong>County:</strong> ${f.county} &bull; <strong>Coords:</strong> ${coordStr}`;
+    `<strong>Date:</strong> ${f.dateStr} &bull; <strong>Size:</strong> ${Math.round(f.size).toLocaleString()} ac &bull; <strong>County:</strong> ${f.county} &bull; <strong>Coords:</strong> ${coordStr} &bull; <a href="${nifcSearchUrl}" target="_blank" style="color:var(--accent-cyan);">NIFC Open Data ↗</a>`;
 
   if (modalMap) { modalMap.remove(); modalMap = null; }
   const statusEl = document.getElementById("modalFirePerimeterStatus");
@@ -779,24 +512,30 @@ async function inspectHistoricalFire(idx) {
 
   modalMap = L.map("modalFireMap").setView([f.lat, f.lon], 12);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}").addTo(modalMap);
-  L.marker([f.lat, f.lon]).addTo(modalMap);
+  L.marker([f.lat, f.lon]).addTo(modalMap).bindPopup(`<strong>${f.name}</strong><br>${Math.round(f.size).toLocaleString()} ac`).openPopup();
 
-  statusEl.textContent = "Querying NIFC Historic Fire Perimeters...";
+  statusEl.textContent = "Querying NIFC Historic Fire Perimeters & WFIGS...";
   try {
     const geomParam = encodeURIComponent(JSON.stringify({ x: f.lon, y: f.lat, spatialReference: { wkid: 4326 } }));
     const where = encodeURIComponent(`FIRE_YEAR = ${f.year} OR FIRE_YEAR_INT = ${f.year}`);
-    const url = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/query?where=${where}&geometry=${geomParam}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=5000&units=esriSRUnit_Meter&outFields=*&f=geojson`;
+    const url = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/query?where=${where}&geometry=${geomParam}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=6000&units=esriSRUnit_Meter&outFields=*&f=geojson`;
     const geo = await (await fetch(url)).json();
     if (geo.features?.length) {
       const lyr = L.geoJSON(geo, { style: { color: "#ef4444", weight: 2.5, fillOpacity: 0.3 } }).addTo(modalMap);
       modalMap.fitBounds(lyr.getBounds());
       const p = geo.features[0].properties || {};
-      statusEl.innerHTML = `<strong>WFIGS Match:</strong> ${p.INCIDENT || p.poly_IncidentName || f.name} (${Math.round(p.GIS_ACRES || f.size).toLocaleString()} GIS ac)`;
+      const wName = p.INCIDENT || p.poly_IncidentName || f.name;
+      const wAcres = Math.round(p.GIS_ACRES || f.size).toLocaleString();
+      const objId = p.OBJECTID;
+      const recLink = objId
+        ? ` &bull; <a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank" style="color:var(--accent-cyan);">View WFIGS Record ↗</a>`
+        : "";
+      statusEl.innerHTML = `<strong>WFIGS Perimeter Match:</strong> ${wName} (${wAcres} GIS ac)${recLink}`;
     } else {
-      statusEl.textContent = `Showing ignition point (${coordStr}). No separate WFIGS polygon mapped within 5 km.`;
+      statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). No separate WFIGS polygon mapped within 6 km — <a href="${nifcSearchUrl}" target="_blank" style="color:var(--accent-cyan);">Search NIFC Open Data ↗</a>.`;
     }
   } catch (_) {
-    statusEl.textContent = `Showing ignition point (${coordStr}).`;
+    statusEl.innerHTML = `Showing catalog ignition point (${coordStr}).`;
   }
 }
 
@@ -812,14 +551,9 @@ function generateModularPdf() {
   document.getElementById("tabErc").classList.toggle("print-include", document.getElementById("chkRepErc").checked);
   document.getElementById("tabMoisture").classList.toggle("print-include", document.getElementById("chkRepMoist").checked);
   document.getElementById("tabOutlooks").classList.toggle("print-include", document.getElementById("chkRepOutlooks").checked);
-  document.getElementById("tabMatrices").classList.toggle("print-include", document.getElementById("chkRepMatrices").checked);
-  document.getElementById("tabNfdrs").classList.toggle("print-include", document.getElementById("chkRepNfdrs").checked);
-  document.getElementById("tabHistory").classList.toggle("print-include", document.getElementById("chkRepHist").checked);
+  document.getElementById("tabMatrices").classList.toggle("print-include",
+    document.getElementById("chkRepMatrices").checked || document.getElementById("chkRepHist").checked);
+  document.getElementById("mod-wxmatrices").style.display = document.getElementById("chkRepMatrices").checked ? "block" : "none";
+  document.getElementById("mod-history").style.display = document.getElementById("chkRepHist").checked ? "block" : "none";
   setTimeout(() => window.print(), 200);
-}
-
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
