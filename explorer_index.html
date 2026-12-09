@@ -43,13 +43,14 @@
       </div>
     </div>
 
-    <!-- 5 CLEAN, PURPOSE-BUILT TABS -->
+    <!-- 6 CLEAN, PURPOSE-BUILT TABS -->
     <nav class="tab-bar no-print">
       <button class="tab-btn active" data-tab="tabOverview" onclick="switchTab('tabOverview')">1. NWS Discussions & Alerts</button>
       <button class="tab-btn" data-tab="tabErc" onclick="switchTab('tabErc')">2. ERC & Fuels (FEMS)</button>
       <button class="tab-btn" data-tab="tabMoisture" onclick="switchTab('tabMoisture')">3. Drought, SWE & VPD</button>
       <button class="tab-btn" data-tab="tabOutlooks" onclick="switchTab('tabOutlooks')">4. Outlooks, HDWI & Fronts</button>
-      <button class="tab-btn" data-tab="tabMatrices" onclick="switchTab('tabMatrices')">5. 6-Day Wx & Fire History</button>
+      <button class="tab-btn" data-tab="tabMatrices" onclick="switchTab('tabMatrices')">5. 6-Day Wx Matrices</button>
+      <button class="tab-btn" data-tab="tabHistory" onclick="switchTab('tabHistory')">6. Fire History (1992–2024)</button>
     </nav>
 
     <!-- =========================================================
@@ -65,10 +66,10 @@
           <button class="btn-sm no-print" onclick="loadAllAFDs()">Refresh NWS</button>
         </div>
         <div class="afd-grid">
-          <div class="afd-card"><div class="afd-title">NE & North Central CO (BOU)</div><div class="afd-body" id="afd-BOU" contenteditable="true">Loading...</div></div>
-          <div class="afd-card"><div class="afd-title">South Central & SE CO (PUB)</div><div class="afd-body" id="afd-PUB" contenteditable="true">Loading...</div></div>
-          <div class="afd-card"><div class="afd-title">Western Colorado (GJT)</div><div class="afd-body" id="afd-GJT" contenteditable="true">Loading...</div></div>
-          <div class="afd-card"><div class="afd-title">Far Eastern Plains (GLD)</div><div class="afd-body" id="afd-GLD" contenteditable="true">Loading...</div></div>
+          <div class="afd-card"><div class="afd-title">NE & North Central CO (BOU) <a href="https://forecast.weather.gov/product.php?site=BOU&issuedby=BOU&product=FWF" target="_blank">FWF ↗</a></div><div class="afd-body" id="afd-BOU" contenteditable="true">Loading...</div></div>
+          <div class="afd-card"><div class="afd-title">South Central & SE CO (PUB) <a href="https://forecast.weather.gov/product.php?site=PUB&issuedby=PUB&product=FWF" target="_blank">FWF ↗</a></div><div class="afd-body" id="afd-PUB" contenteditable="true">Loading...</div></div>
+          <div class="afd-card"><div class="afd-title">Western Colorado (GJT) <a href="https://forecast.weather.gov/product.php?site=GJT&issuedby=GJT&product=FWF" target="_blank">FWF ↗</a></div><div class="afd-body" id="afd-GJT" contenteditable="true">Loading...</div></div>
+          <div class="afd-card"><div class="afd-title">Far Eastern Plains (GLD) <a href="https://forecast.weather.gov/product.php?site=GLD&issuedby=GLD&product=FWF" target="_blank">FWF ↗</a></div><div class="afd-body" id="afd-GLD" contenteditable="true">Loading...</div></div>
         </div>
       </div>
 
@@ -143,75 +144,109 @@
     </section>
 
     <!-- =========================================================
-         TAB 3: DROUGHT, SNOW WATER EQUIVALENT (SWE) & VPD (UNIFORM 3-COL)
+         TAB 3: DROUGHT, SNOW WATER EQUIVALENT (SWE) & VPD (LIVE + LARGE)
          ========================================================= -->
     <section id="tabMoisture" class="tab-pane">
-      <div class="three-col-grid" id="mod-moisture">
+      <div class="two-col-equal" id="mod-moisture" style="margin-bottom:14px;">
         <div class="card">
           <div class="card-header">
             <div>
-              <h3>U.S. Drought Monitor</h3>
-              <p>Weekly D0–D4 drought status.</p>
+              <h3>Colorado U.S. Drought Monitor</h3>
+              <p>Weekly D0–D4 drought classification (click image to open full USDM).</p>
             </div>
             <a href="https://droughtmonitor.unl.edu/CurrentMap/StateDroughtMonitor.aspx?CO" target="_blank" class="btn-sm no-print" style="text-decoration:none;">USDM ↗</a>
           </div>
-          <img src="https://droughtmonitor.unl.edu/data/png/current/current_co_trd.png" alt="Colorado Drought Monitor" class="uniform-media" />
+          <a href="https://droughtmonitor.unl.edu/CurrentMap/StateDroughtMonitor.aspx?CO" target="_blank">
+            <img src="https://droughtmonitor.unl.edu/data/png/current/current_co_trd.png" alt="Colorado Drought Monitor" class="uniform-media" />
+          </a>
         </div>
 
         <div class="card">
           <div class="card-header">
             <div>
-              <h3>Snow Water Equivalent</h3>
-              <p>% NRCS 1991–2020 Basin Avg.</p>
+              <h3>Vapor Pressure Deficit (1–7 Day VPD)</h3>
+              <p>Interactive Climate Mapper (or paste static snapshot with Ctrl+V).</p>
             </div>
-            <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm no-print" style="text-decoration:none;">NRCS iMap ↗</a>
-          </div>
-          <div class="drop-target uniform-box" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Click "NRCS iMap ↗", then paste (Ctrl+V) or upload Colorado SWE map</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>Vapor Pressure Deficit</h3>
-              <p>1–7 Day Mean VPD (kPa).</p>
+            <div class="no-print" style="display:flex; gap:6px;">
+              <button class="btn-sm" onclick="toggleEmbedOverride('vpd')">Paste Snip</button>
+              <a href="https://climatetoolbox.org/tool/Climate-Mapper" target="_blank" class="btn-sm" style="text-decoration:none;">Full Tool ↗</a>
             </div>
-            <a href="https://climatetoolbox.org/tool/Climate-Mapper" target="_blank" class="btn-sm no-print" style="text-decoration:none;">Mapper ↗</a>
           </div>
-          <div class="drop-target uniform-box" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Click "Mapper ↗", then paste (Ctrl+V) or upload Colorado 1–7 Day VPD map</span>
+          <iframe
+            id="vpdIframe"
+            class="co-iframe"
+            style="height:360px;"
+            src="https://climatetoolbox.org/tool/Climate-Mapper"
+            loading="lazy"
+            title="Climate Mapper VPD">
+          </iframe>
+          <div id="vpdPasteBox" class="drop-target" style="display:none; height:360px;" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Press Ctrl+V (or click) to paste static VPD map &bull; <u onclick="event.stopPropagation(); toggleEmbedOverride('vpd')">Back to Live Tool</u></span>
             <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
           </div>
         </div>
       </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Snow Water Equivalent (% NRCS 1991–2020 Average)</h3>
+            <p>Live NRCS HUC6 Basin Snowpack map & daily SNOTEL update report.</p>
+          </div>
+          <div class="no-print" style="display:flex; gap:6px;">
+            <a href="https://wcc.sc.egov.usda.gov/reports/UpdateReport.html?report=Colorado&format=SNOTEL+Snowpack+Update+Report" target="_blank" class="btn-sm" style="text-decoration:none;">CO SNOTEL Table ↗</a>
+            <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm" style="text-decoration:none;">Full iMap ↗</a>
+          </div>
+        </div>
+        <iframe
+          class="co-iframe"
+          style="height:480px;"
+          src="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=false&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.98&lon=-105.55&zoom=6.5"
+          loading="lazy"
+          title="NRCS Colorado SWE">
+        </iframe>
+      </div>
     </section>
 
     <!-- =========================================================
-         TAB 4: OUTLOOKS (SPC, RMACC), HDWI & SURFACE FRONTS
+         TAB 4: OUTLOOKS, HDWI & FRONTS (LARGE, CLICKABLE 2x2 GRIDS)
          ========================================================= -->
     <section id="tabOutlooks" class="tab-pane">
       <div class="card" id="mod-outlooks" style="margin-bottom:14px;">
         <div class="card-header">
           <div>
             <h3>Colorado SPC Fire Weather & RMACC Predictive Services Outlooks</h3>
-            <p>SPC Day 1–2 Wind/RH & Dry Thunderstorms alongside RMACC Day 1, Day 2, and Extended outlooks.</p>
+            <p>Click any graphic to open the full-resolution official outlook in a new tab.</p>
           </div>
           <div class="no-print" style="display:flex; gap:8px;">
-            <a href="https://www.spc.noaa.gov/products/fire_wx/fwdy1.html" target="_blank" class="btn-sm" style="text-decoration:none;">SPC ↗</a>
-            <a href="https://gacc.nifc.gov/rmcc/outlooks.php" target="_blank" class="btn-sm" style="text-decoration:none;">RMACC ↗</a>
+            <a href="https://www.spc.noaa.gov/products/fire_wx/fwdy1.html" target="_blank" class="btn-sm" style="text-decoration:none;">SPC Fire Wx ↗</a>
+            <a href="https://gacc.nifc.gov/rmcc/outlooks.php" target="_blank" class="btn-sm" style="text-decoration:none;">RMACC Portal ↗</a>
           </div>
         </div>
-        <div class="four-img-grid">
+        <div class="two-col-equal">
           <div>
-            <div class="mini-lbl">SPC Day 1–2 Wind/RH & Dry T-Storms</div>
+            <div class="mini-lbl">SPC Day 1–2 Wind/RH & Dry Thunderstorms (Colorado)</div>
             <div id="spcCoMap" class="spc-co-box"></div>
-            <div id="spcCoStatus" style="font-size:11px; margin-top:4px; color:var(--text-muted);">Checking SPC polygons...</div>
+            <div id="spcCoStatus" style="font-size:11.5px; margin-top:5px; color:var(--text-muted);">Checking SPC polygons...</div>
           </div>
-          <div><div class="mini-lbl">RMACC Day 1 Outlook</div><img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay1.png" alt="RMACC Day 1" /></div>
-          <div><div class="mini-lbl">RMACC Day 2 Outlook</div><img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay2.png" alt="RMACC Day 2" /></div>
-          <div><div class="mini-lbl">RMACC Extended (Day 4)</div><img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay4.png" alt="RMACC Day 4" /></div>
+          <div>
+            <div class="mini-lbl">RMACC Day 1 Fire Weather & Storm Outlook</div>
+            <a href="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay1.png" target="_blank">
+              <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay1.png" alt="RMACC Day 1" class="clickable-img" />
+            </a>
+          </div>
+          <div>
+            <div class="mini-lbl">RMACC Day 2 Fire Weather & Storm Outlook</div>
+            <a href="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay2.png" target="_blank">
+              <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay2.png" alt="RMACC Day 2" class="clickable-img" />
+            </a>
+          </div>
+          <div>
+            <div class="mini-lbl">RMACC Extended (Day 4) Fire Weather & Storm Outlook</div>
+            <a href="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay4.png" target="_blank">
+              <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay4.png" alt="RMACC Day 4" class="clickable-img" />
+            </a>
+          </div>
         </div>
       </div>
 
@@ -219,14 +254,35 @@
         <div class="card-header">
           <div>
             <h3>Hot-Dry-Windy Index (HDWI) — 4 Colorado Corners (GEFS 7-Day)</h3>
-            <p>Ensemble percentile plumes for NW, NE, SW, and SE Colorado.</p>
+            <p>Click any regional chart to inspect full-resolution ensemble plumes on the USDA HDWI portal.</p>
           </div>
+          <a href="https://hdwindex.fs2c.usda.gov/" target="_blank" class="btn-sm no-print" style="text-decoration:none;">USDA HDWI Portal ↗</a>
         </div>
-        <div class="four-img-grid">
-          <div><div class="mini-lbl">NW CO (40.0°N, 108.0°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-108.0.png" alt="HDWI NW" /></div>
-          <div><div class="mini-lbl">NE CO (40.0°N, 104.0°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-104.0.png" alt="HDWI NE" /></div>
-          <div><div class="mini-lbl">SW CO (38.0°N, 108.0°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_38.0_-108.0.png" alt="HDWI SW" /></div>
-          <div><div class="mini-lbl">SE CO (37.5°N, 103.5°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_37.5_-103.5.png" alt="HDWI SE" /></div>
+        <div class="two-col-equal">
+          <div>
+            <div class="mini-lbl">NW Colorado (40.0°N, 108.0°W)</div>
+            <a href="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-108.0.png" target="_blank">
+              <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-108.0.png" alt="HDWI NW" class="clickable-img" />
+            </a>
+          </div>
+          <div>
+            <div class="mini-lbl">NE Colorado (40.0°N, 104.0°W)</div>
+            <a href="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-104.0.png" target="_blank">
+              <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-104.0.png" alt="HDWI NE" class="clickable-img" />
+            </a>
+          </div>
+          <div>
+            <div class="mini-lbl">SW Colorado (38.0°N, 108.0°W)</div>
+            <a href="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_38.0_-108.0.png" target="_blank">
+              <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_38.0_-108.0.png" alt="HDWI SW" class="clickable-img" />
+            </a>
+          </div>
+          <div>
+            <div class="mini-lbl">SE Colorado (37.5°N, 103.5°W)</div>
+            <a href="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_37.5_-103.5.png" target="_blank">
+              <img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_37.5_-103.5.png" alt="HDWI SE" class="clickable-img" />
+            </a>
+          </div>
         </div>
       </div>
 
@@ -234,26 +290,42 @@
         <div class="card-header">
           <div>
             <h3>WPC Surface Front & Precipitation Type Forecast (Day 1–3)</h3>
-            <p>National synoptic front progression and precipitation type.</p>
+            <p>Click any synoptic map to view full-resolution WPC fronts.</p>
           </div>
+          <a href="https://www.wpc.ncep.noaa.gov/basicwx/basicwx_ndfd.php" target="_blank" class="btn-sm no-print" style="text-decoration:none;">WPC Portal ↗</a>
         </div>
         <div class="three-col-grid">
-          <div><div class="mini-lbl">Day 1 Surface Fronts</div><img src="https://www.wpc.ncep.noaa.gov/noaa/noaad1.gif" alt="WPC Day 1" class="full-img" /></div>
-          <div><div class="mini-lbl">Day 2 Surface Fronts</div><img src="https://www.wpc.ncep.noaa.gov/noaa/noaad2.gif" alt="WPC Day 2" class="full-img" /></div>
-          <div><div class="mini-lbl">Day 3 Surface Fronts</div><img src="https://www.wpc.ncep.noaa.gov/noaa/noaad3.gif" alt="WPC Day 3" class="full-img" /></div>
+          <div>
+            <div class="mini-lbl">Day 1 Surface Fronts</div>
+            <a href="https://www.wpc.ncep.noaa.gov/noaa/noaad1.gif" target="_blank">
+              <img src="https://www.wpc.ncep.noaa.gov/noaa/noaad1.gif" alt="WPC Day 1" class="clickable-img" />
+            </a>
+          </div>
+          <div>
+            <div class="mini-lbl">Day 2 Surface Fronts</div>
+            <a href="https://www.wpc.ncep.noaa.gov/noaa/noaad2.gif" target="_blank">
+              <img src="https://www.wpc.ncep.noaa.gov/noaa/noaad2.gif" alt="WPC Day 2" class="clickable-img" />
+            </a>
+          </div>
+          <div>
+            <div class="mini-lbl">Day 3 Surface Fronts</div>
+            <a href="https://www.wpc.ncep.noaa.gov/noaa/noaad3.gif" target="_blank">
+              <img src="https://www.wpc.ncep.noaa.gov/noaa/noaad3.gif" alt="WPC Day 3" class="clickable-img" />
+            </a>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================
-         TAB 5: 6-DAY NWS MATRICES (MAP CLICK + 50 TOWNS) & FIRE HISTORY
+         TAB 5: 6-DAY NWS MATRICES (MAP CLICK + 55 TOWNS)
          ========================================================= -->
     <section id="tabMatrices" class="tab-pane">
-      <div class="card" id="mod-wxmatrices" style="margin-bottom:14px;">
+      <div class="card" id="mod-wxmatrices">
         <div class="card-header">
           <div>
             <h3>Selected Colorado 6-Day NWS Fire Weather Matrices</h3>
-            <p>Pick from 50+ Colorado towns in any slot below, or click anywhere on the Colorado map to assign a slot.</p>
+            <p>Pick from 55 Colorado towns in any slot below, or click anywhere on the Colorado map to assign a slot.</p>
           </div>
           <div class="no-print" style="display:flex; gap:6px; align-items:center;">
             <span style="font-size:11.5px; color:var(--text-muted);">Map click updates:</span>
@@ -271,7 +343,12 @@
           <div class="matrices-grid" id="matricesGrid"></div>
         </div>
       </div>
+    </section>
 
+    <!-- =========================================================
+         TAB 6: THIS WEEK IN COLORADO FIRE HISTORY (DEDICATED TAB)
+         ========================================================= -->
+    <section id="tabHistory" class="tab-pane">
       <div class="card" id="mod-history">
         <div class="card-header">
           <div>
@@ -289,7 +366,7 @@
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Fire Name (Click for WFIGS & Map)</th>
+                <th>Fire Name (Click for WFIGS Perimeter & Map)</th>
                 <th>County</th>
                 <th>Size (Acres)</th>
                 <th>General Cause</th>
@@ -312,7 +389,7 @@
         <button class="btn-sm" onclick="closeFireModal()">Close ✕</button>
       </div>
       <div id="modalFireMeta" style="font-size:12px; line-height:1.5; margin-bottom:8px;"></div>
-      <div id="modalFireMap" style="height:270px; border-radius:6px; border:1px solid var(--border); margin-bottom:8px;"></div>
+      <div id="modalFireMap" style="height:290px; border-radius:6px; border:1px solid var(--border); margin-bottom:8px;"></div>
       <div id="modalFirePerimeterStatus" style="font-size:12px;"></div>
     </div>
   </div>
@@ -331,7 +408,7 @@
         <label><input type="checkbox" id="chkRepMoist" checked> Tab 3: Drought, SWE & VPD</label>
         <label><input type="checkbox" id="chkRepOutlooks" checked> Tab 4: Outlooks, HDWI & Surface Fronts</label>
         <label><input type="checkbox" id="chkRepMatrices" checked> Tab 5: 6-Day NWS Weather Matrices</label>
-        <label><input type="checkbox" id="chkRepHist"> Tab 5: This Week in Colorado Fire History</label>
+        <label><input type="checkbox" id="chkRepHist"> Tab 6: This Week in Colorado Fire History</label>
       </div>
       <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn-sm" onclick="closeReportModal()">Cancel</button>
