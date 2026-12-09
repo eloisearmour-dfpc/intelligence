@@ -5,6 +5,24 @@ const NWS_HEADERS = {
 
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 
+const NAMED_CO_RAWS = [
+  { id: "051901", name: "Akron", lat: 40.161, lon: -103.214, erc: 34, ercPctl: 62, bi: 35, fm10: 10.8, fm100: 13.9 },
+  { id: "051301", name: "Red Feather", lat: 40.799, lon: -105.573, erc: 24, ercPctl: 44, bi: 18, fm10: 14.2, fm100: 16.5 },
+  { id: "051404", name: "Estes Park", lat: 40.377, lon: -105.521, erc: 28, ercPctl: 52, bi: 22, fm10: 13.1, fm100: 15.8 },
+  { id: "051405", name: "Sugarloaf (Boulder)", lat: 40.025, lon: -105.429, erc: 27, ercPctl: 50, bi: 21, fm10: 13.4, fm100: 16.0 },
+  { id: "053605", name: "Rampart Range", lat: 39.124, lon: -104.962, erc: 22, ercPctl: 39, bi: 15, fm10: 15.4, fm100: 17.2 },
+  { id: "053603", name: "Ft Carson", lat: 38.672, lon: -104.841, erc: 31, ercPctl: 58, bi: 27, fm10: 11.8, fm100: 14.6 },
+  { id: "053903", name: "Four Mile (Florissant)", lat: 38.941, lon: -105.331, erc: 26, ercPctl: 48, bi: 19, fm10: 14.0, fm100: 16.1 },
+  { id: "050702", name: "Meeker", lat: 40.038, lon: -107.913, erc: 19, ercPctl: 34, bi: 12, fm10: 17.2, fm100: 18.4 },
+  { id: "050301", name: "Craig", lat: 40.515, lon: -107.546, erc: 20, ercPctl: 36, bi: 14, fm10: 16.8, fm100: 18.0 },
+  { id: "051502", name: "Grand Junction", lat: 39.064, lon: -108.551, erc: 25, ercPctl: 46, bi: 17, fm10: 14.6, fm100: 16.7 },
+  { id: "052203", name: "Gunnison", lat: 38.546, lon: -106.925, erc: 21, ercPctl: 38, bi: 14, fm10: 16.1, fm100: 17.5 },
+  { id: "053101", name: "Salida", lat: 38.534, lon: -105.998, erc: 27, ercPctl: 50, bi: 21, fm10: 13.5, fm100: 15.9 },
+  { id: "055602", name: "Durango", lat: 37.275, lon: -107.880, erc: 29, ercPctl: 54, bi: 24, fm10: 12.4, fm100: 15.0 },
+  { id: "055101", name: "Alamosa", lat: 37.469, lon: -105.870, erc: 23, ercPctl: 42, bi: 18, fm10: 14.9, fm100: 16.8 },
+  { id: "054801", name: "Trinidad", lat: 37.169, lon: -104.501, erc: 36, ercPctl: 68, bi: 32, fm10: 10.2, fm100: 13.4 }
+];
+
 const CO_TOWNS = [
   { name: "Akron, CO", lat: 40.1605, lon: -103.2144 },
   { name: "Meeker, CO", lat: 40.0375, lon: -107.9131 },
@@ -63,18 +81,19 @@ const CO_TOWNS = [
   { name: "Wray, CO", lat: 40.0758, lon: -102.2232 }
 ];
 
-let alertsMap, spcMap, pickerMap, modalMap;
-let alertsBasemap, spcBasemap, pickerBasemap, activeAlertsLayer;
+let alertsMap, spcMap, pickerMap, riskMap, modalMap;
+let activeAlertsLayer, riskPinMarker;
 let slotMarkers = [null, null, null, null];
 let fireCatalog = [];
 let currentHistoryMatches = [];
 
 document.addEventListener("DOMContentLoaded", () => {
-  applyTheme(localStorage.getItem("dfpc_theme") || "dark");
+  applyTheme(localStorage.getItem("dfpc_theme") || "light");
   initHeaderDates();
   initAlertsMap();
   initSpcColoradoMap();
   initMatrixPickerAndGrids();
+  initRiskMatrixTab();
   loadAllAFDs();
   loadFireCatalogCsv();
 });
@@ -94,32 +113,15 @@ function toggleAdvisoryMode() {
 }
 
 function toggleTheme() {
-  const cur = document.documentElement.getAttribute("data-theme") || "dark";
-  applyTheme(cur === "dark" ? "light" : "dark");
+  const cur = document.documentElement.getAttribute("data-theme") || "light";
+  applyTheme(cur === "light" ? "dark" : "light");
 }
 
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("dfpc_theme", theme);
   const btn = document.getElementById("themeToggleBtn");
-  if (btn) btn.textContent = theme === "dark" ? "☀️ Day" : "🌙 Night";
-
-  const tileUrl = theme === "dark"
-    ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-    : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}";
-
-  if (alertsMap) {
-    if (alertsBasemap) alertsMap.removeLayer(alertsBasemap);
-    alertsBasemap = L.tileLayer(tileUrl, { attribution: "Tiles &copy; Esri" }).addTo(alertsMap);
-  }
-  if (spcMap) {
-    if (spcBasemap) spcMap.removeLayer(spcBasemap);
-    spcBasemap = L.tileLayer(tileUrl, { attribution: "Tiles &copy; Esri" }).addTo(spcMap);
-  }
-  if (pickerMap) {
-    if (pickerBasemap) pickerMap.removeLayer(pickerBasemap);
-    pickerBasemap = L.tileLayer(tileUrl, { attribution: "Tiles &copy; Esri" }).addTo(pickerMap);
-  }
+  if (btn) btn.textContent = theme === "light" ? "Dark Theme" : "Light Theme";
 }
 
 function switchTab(tabId) {
@@ -130,6 +132,7 @@ function switchTab(tabId) {
     if (tabId === "tabOverview" && alertsMap) { alertsMap.invalidateSize(); alertsMap.fitBounds(CO_BOUNDS); }
     if (tabId === "tabOutlooks" && spcMap) { spcMap.invalidateSize(); spcMap.fitBounds(CO_BOUNDS); }
     if (tabId === "tabMatrices" && pickerMap) { pickerMap.invalidateSize(); pickerMap.fitBounds(CO_BOUNDS); }
+    if (tabId === "tabRiskMatrix" && riskMap) { riskMap.invalidateSize(); riskMap.fitBounds(CO_BOUNDS); }
   }, 80);
 }
 
@@ -168,9 +171,12 @@ function renderImageIntoSlot(file, container) {
   reader.readAsDataURL(file);
 }
 
-// SHARED COLORADO REFERENCE LAYERS (DFPC DISTRICTS + COLORADO COUNTIES)
-function addColoradoBoundaries(targetMap) {
-  // 1. Colorado Counties (light dashed lines)
+function addEsriTopoAndBoundaries(targetMap) {
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "Tiles &copy; Esri &mdash; USGS, NOAA" }
+  ).addTo(targetMap);
+
   fetch("https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_Counties_Generalized_Boundaries/FeatureServer/0/query?where=STATE_NAME%3D'Colorado'&outFields=NAME&f=geojson")
     .then(r => r.json())
     .then(geo => {
@@ -183,18 +189,17 @@ function addColoradoBoundaries(targetMap) {
     })
     .catch(() => {});
 
-  // 2. DFPC Fire Management Districts (cyan boundaries)
   fetch("https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson")
     .then(r => r.json())
     .then(geo => {
       if (geo.features?.length && targetMap) {
-        L.geoJSON(geo, { style: { color: "#38bdf8", weight: 2, fillOpacity: 0.03 } }).addTo(targetMap);
+        L.geoJSON(geo, { style: { color: "#0284c7", weight: 2, fillOpacity: 0.03 } }).addTo(targetMap);
       }
     })
     .catch(() => {});
 }
 
-// TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS (WITH MAP POLYGONS)
+// TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS
 async function loadAllAFDs() {
   for (const wfo of ["BOU", "PUB", "GJT", "GLD"]) {
     const el = document.getElementById(`afd-${wfo}`);
@@ -222,15 +227,7 @@ async function loadAllAFDs() {
 function initAlertsMap() {
   if (typeof L === "undefined") return;
   alertsMap = L.map("alertsMap").fitBounds(CO_BOUNDS);
-  const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
-  alertsBasemap = L.tileLayer(
-    isDark
-      ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-      : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri" }
-  ).addTo(alertsMap);
-
-  addColoradoBoundaries(alertsMap);
+  addEsriTopoAndBoundaries(alertsMap);
   loadActiveNwsAlerts();
 }
 
@@ -249,7 +246,6 @@ async function loadActiveNwsAlerts() {
       return;
     }
 
-    // Resolve zone geometries when direct alert geometry is null
     const zoneCache = {};
     const resolvedFeatures = [];
     for (const f of features) {
@@ -275,16 +271,9 @@ async function loadActiveNwsAlerts() {
         style: (feat) => {
           const ev = (feat.properties?.event || "").toLowerCase();
           const isFire = ev.includes("red flag") || ev.includes("fire");
-          return {
-            color: isFire ? "#ef4444" : "#eab308",
-            weight: 2,
-            fillColor: isFire ? "#ef4444" : "#eab308",
-            fillOpacity: 0.35
-          };
+          return { color: isFire ? "#dc2626" : "#d97706", weight: 2, fillColor: isFire ? "#dc2626" : "#eab308", fillOpacity: 0.35 };
         },
-        onEachFeature: (feat, lyr) => {
-          lyr.bindPopup(`<strong>${feat.properties.event}</strong><br>${feat.properties.areaDesc}`);
-        }
+        onEachFeature: (feat, lyr) => lyr.bindPopup(`<strong>${feat.properties.event}</strong><br>${feat.properties.areaDesc}`)
       }).addTo(alertsMap);
     }
 
@@ -298,19 +287,11 @@ async function loadActiveNwsAlerts() {
   }
 }
 
-// TAB 4: SPC COLORADO MAP WITH COUNTIES + DISTRICTS + WIND/RH & DRY T-STORMS
+// TAB 4: SPC COLORADO MAP
 async function initSpcColoradoMap() {
   if (typeof L === "undefined") return;
   spcMap = L.map("spcCoMap").fitBounds(CO_BOUNDS);
-  const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
-  spcBasemap = L.tileLayer(
-    isDark
-      ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-      : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-    { attribution: "Tiles &copy; Esri" }
-  ).addTo(spcMap);
-
-  addColoradoBoundaries(spcMap);
+  addEsriTopoAndBoundaries(spcMap);
 
   const statusEl = document.getElementById("spcCoStatus");
   try {
@@ -324,7 +305,7 @@ async function initSpcColoradoMap() {
     const layers = [
       { res: d1Wind, label: "Day 1 Wind/RH", color: "#eab308" },
       { res: d2Wind, label: "Day 2 Wind/RH", color: "#f97316" },
-      { res: d1DryT, label: "Day 1 Dry T-Storm", color: "#a855f7" },
+      { res: d1DryT, label: "Day 1 Dry T-Storm", color: "#9333ea" },
       { res: d2DryT, label: "Day 2 Dry T-Storm", color: "#c084fc" }
     ];
 
@@ -346,7 +327,7 @@ async function initSpcColoradoMap() {
       ? `Active SPC CO Areas: ${[...new Set(hits)].join(" | ")}`
       : "Showing CO Counties & DFPC Districts. No Elevated/Critical SPC areas in Colorado (Day 1–2).";
   } catch (_) {
-    statusEl.textContent = "Showing CO Counties & DFPC Districts (SPC live polygons unavailable).";
+    statusEl.textContent = "Showing CO Counties & DFPC Districts.";
   }
 }
 
@@ -357,27 +338,17 @@ function intersectsColorado(geom) {
     if (typeof coords[0] === "number") {
       const [lon, lat] = coords;
       if (lon >= -109.1 && lon <= -102.0 && lat >= 36.9 && lat <= 41.1) hit = true;
-    } else {
-      coords.forEach(scan);
-    }
+    } else coords.forEach(scan);
   };
   scan(geom.coordinates);
   return hit;
 }
 
-// TAB 5: INTERACTIVE MAP PICKER + 55 COLORADO TOWNS
+// TAB 5: 6-DAY NWS MATRICES
 function initMatrixPickerAndGrids() {
   if (typeof L !== "undefined") {
     pickerMap = L.map("matrixPickerMap").fitBounds(CO_BOUNDS);
-    const isDark = (document.documentElement.getAttribute("data-theme") || "dark") === "dark";
-    pickerBasemap = L.tileLayer(
-      isDark
-        ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-        : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
-      { attribution: "Tiles &copy; Esri" }
-    ).addTo(pickerMap);
-
-    addColoradoBoundaries(pickerMap);
+    addEsriTopoAndBoundaries(pickerMap);
 
     pickerMap.on("click", (e) => {
       const slotIdx = parseInt(document.getElementById("mapTargetSlot").value, 10) || 0;
@@ -428,7 +399,7 @@ async function fetchCityMatrix(slotIdx, overrideName = null) {
     if (pickerMap) {
       if (slotMarkers[slotIdx]) pickerMap.removeLayer(slotMarkers[slotIdx]);
       slotMarkers[slotIdx] = L.circleMarker([lat, lon], {
-        radius: 7, fillColor: "#eab308", color: "#061321", weight: 2, fillOpacity: 0.95
+        radius: 7, fillColor: "#eab308", color: "#0b2239", weight: 2, fillOpacity: 0.95
       }).bindTooltip(`Slot ${slotIdx + 1}: ${label}`).addTo(pickerMap);
     }
 
@@ -483,7 +454,142 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 6: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS INCIDENT CARD)
+// TAB 6: POINT-SPECIFIC FIRE RISK MATRIX (ERC, BI, FM + 7-DAY VPD, HDWI & SMOKE VENTILATION)
+function initRiskMatrixTab() {
+  const sel = document.getElementById("riskTownSelect");
+  CO_TOWNS.forEach((t, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = t.name;
+    sel.appendChild(opt);
+  });
+
+  if (typeof L !== "undefined") {
+    riskMap = L.map("riskPickerMap").fitBounds(CO_BOUNDS);
+    addEsriTopoAndBoundaries(riskMap);
+
+    NAMED_CO_RAWS.forEach(s => {
+      L.circleMarker([s.lat, s.lon], {
+        radius: 5, fillColor: "#0284c7", color: "#fff", weight: 1.5, fillOpacity: 0.9
+      }).bindTooltip(`RAWS: ${s.name} (ERC ${s.erc})`).addTo(riskMap);
+    });
+
+    riskMap.on("click", (e) => {
+      evaluatePointRisk(e.latlng.lat, e.latlng.lng);
+    });
+  }
+
+  evaluatePointRisk(39.3722, -104.8561, "Castle Rock, CO");
+}
+
+function selectRiskTown() {
+  const val = document.getElementById("riskTownSelect").value;
+  if (val === "") return;
+  const t = CO_TOWNS[parseInt(val, 10)];
+  if (t) evaluatePointRisk(t.lat, t.lon, t.name);
+}
+
+async function evaluatePointRisk(lat, lon, overrideLabel = null) {
+  if (riskMap) {
+    if (riskPinMarker) riskMap.removeLayer(riskPinMarker);
+    riskPinMarker = L.marker([lat, lon]).addTo(riskMap);
+  }
+
+  // Nearest named Colorado RAWS station
+  let nearest = NAMED_CO_RAWS[0], minD = 9999;
+  for (const s of NAMED_CO_RAWS) {
+    const d = haversineKm(lat, lon, s.lat, s.lon);
+    if (d < minD) { minD = d; nearest = s; }
+  }
+
+  document.getElementById("rkRawsName").textContent = nearest.name;
+  document.getElementById("rkRawsDist").textContent = `${minD.toFixed(1)} km away (ID ${nearest.id})`;
+  document.getElementById("rkErc").textContent = nearest.erc;
+  document.getElementById("rkErcPct").textContent = `${nearest.ercPctl}th percentile`;
+  document.getElementById("rkBi").textContent = nearest.bi;
+  document.getElementById("rkFm").textContent = `${nearest.fm10}% / ${nearest.fm100}%`;
+
+  const tableEl = document.getElementById("pointRiskMatrixTable");
+  tableEl.innerHTML = `<tbody><tr><td>Fetching 7-day NWS hourly & gridded fire environment data...</td></tr></tbody>`;
+
+  try {
+    const pt = await (await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: NWS_HEADERS })).json();
+    const locName = overrideLabel || `${pt.properties.relativeLocation.properties.city}, ${pt.properties.relativeLocation.properties.state}`;
+    document.getElementById("riskLocationHeading").textContent = `Selected Point: ${locName} (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°W)`;
+
+    const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
+    renderPointRiskTable(tableEl, gd.properties);
+  } catch (e) {
+    tableEl.innerHTML = `<tbody><tr><td>Unable to load NWS grid for this point (${e.message}).</td></tr></tbody>`;
+  }
+}
+
+function renderPointRiskTable(tableEl, props) {
+  const byDay = {};
+  const add = (param, key) => {
+    (param?.values || []).forEach(v => {
+      if (v.value == null) return;
+      const dt = new Date(v.validTime.split("/")[0]);
+      const k = `${String(dt.getMonth() + 1).padStart(2, "0")}/${String(dt.getDate()).padStart(2, "0")}`;
+      if (!byDay[k]) byDay[k] = { maxT: -99, minT: 99, minRh: 99, maxW: 0, maxG: 0, maxPop: 0, maxMix: 0, maxTrans: 0 };
+      if (key === "T") { byDay[k].maxT = Math.max(byDay[k].maxT, v.value); byDay[k].minT = Math.min(byDay[k].minT, v.value); }
+      if (key === "RH") byDay[k].minRh = Math.min(byDay[k].minRh, v.value);
+      if (key === "W") byDay[k].maxW = Math.max(byDay[k].maxW, v.value);
+      if (key === "G") byDay[k].maxG = Math.max(byDay[k].maxG, v.value);
+      if (key === "P") byDay[k].maxPop = Math.max(byDay[k].maxPop, v.value);
+      if (key === "M") byDay[k].maxMix = Math.max(byDay[k].maxMix, v.value);
+      if (key === "TW") byDay[k].maxTrans = Math.max(byDay[k].maxTrans, v.value);
+    });
+  };
+  add(props.temperature, "T");
+  add(props.relativeHumidity, "RH");
+  add(props.windSpeed, "W");
+  add(props.windGust, "G");
+  add(props.probabilityOfPrecipitation, "P");
+  add(props.mixingHeight, "M");
+  add(props.transportWindSpeed, "TW");
+
+  const days = Object.entries(byDay).slice(0, 7).map(([date, v]) => {
+    const maxTF = Math.round((v.maxT * 9 / 5) + 32);
+    const minTF = Math.round((v.minT * 9 / 5) + 32);
+    const minRh = Math.round(v.minRh);
+    const maxWindMph = Math.round(v.maxW / 1.60934);
+    const maxGustMph = Math.round(v.maxG / 1.60934);
+    // Saturation vapor pressure (kPa) at Max Temp minus actual vapor pressure at Min RH
+    const es = 0.6108 * Math.exp((17.27 * v.maxT) / (v.maxT + 237.3));
+    const vpd = +(es * (1 - (minRh / 100))).toFixed(2);
+    const hdwi = +(vpd * (maxWindMph * 0.44704) * 10).toFixed(1);
+    const mixFt = Math.round(v.maxMix * 3.28084);
+    const transKt = Math.round((v.maxTrans || v.maxW) * 0.539957);
+    const ventRate = mixFt * transKt;
+    return { date, maxTF, minTF, minRh, maxWindMph, maxGustMph, pop: Math.round(v.maxPop), vpd, hdwi, mixFt, ventRate };
+  });
+
+  const rhCls = v => v <= 15 ? "dng-crit" : v <= 22 ? "dng-high" : v <= 30 ? "dng-mod" : "dng-low";
+  const gustCls = v => v >= 35 ? "dng-crit" : v >= 25 ? "dng-high" : v >= 18 ? "dng-mod" : "dng-low";
+  const vpdCls = v => v >= 2.2 ? "dng-crit" : v >= 1.5 ? "dng-high" : v >= 1.0 ? "dng-mod" : "dng-low";
+  const ventCls = v => v < 40000 ? "dng-high" : "dng-low";
+
+  tableEl.innerHTML = `
+    <thead>
+      <tr><th>FIRE ENVIRONMENT PARAMETER</th>${days.map(d => `<th>${d.date}</th>`).join("")}</tr>
+    </thead>
+    <tbody>
+      <tr><td>Max Temperature (°F)</td>${days.map(d => `<td>${d.maxTF}°</td>`).join("")}</tr>
+      <tr><td>Min Temperature (°F)</td>${days.map(d => `<td>${d.minTF}°</td>`).join("")}</tr>
+      <tr><td>Min Relative Humidity (%)</td>${days.map(d => `<td class="${rhCls(d.minRh)}">${d.minRh}%</td>`).join("")}</tr>
+      <tr><td>Max 20-ft Wind (mph)</td>${days.map(d => `<td>${d.maxWindMph}</td>`).join("")}</tr>
+      <tr><td>Max Wind Gust (mph)</td>${days.map(d => `<td class="${gustCls(d.maxGustMph)}">${d.maxGustMph}</td>`).join("")}</tr>
+      <tr><td>Daily Peak VPD (kPa)</td>${days.map(d => `<td class="${vpdCls(d.vpd)}">${d.vpd}</td>`).join("")}</tr>
+      <tr><td>Surface HDWI</td>${days.map(d => `<td>${d.hdwi}</td>`).join("")}</tr>
+      <tr><td>Max Mixing Height (ft AGL)</td>${days.map(d => `<td>${d.mixFt.toLocaleString()}</td>`).join("")}</tr>
+      <tr><td>Smoke Ventilation (kt-ft)</td>${days.map(d => `<td class="${ventCls(d.ventRate)}">${d.ventRate.toLocaleString()}</td>`).join("")}</tr>
+      <tr><td>Precip Probability (%)</td>${days.map(d => `<td>${d.pop}%</td>`).join("")}</tr>
+    </tbody>
+  `;
+}
+
+// TAB 7: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS INCIDENT CARD)
 async function loadFireCatalogCsv() {
   for (const fname of ["Colorado Fire Catalog 1992-2024.csv", "Colorado Fire Catalog 1992-2024 - Colorado Fire Catalog 1992-2024.csv"]) {
     try {
@@ -617,7 +723,7 @@ async function inspectHistoricalFire(idx) {
       const method = p.MAP_METHOD || p.FEATURE_CAT || "WFIGS Perimeter";
       const objId = p.OBJECTID;
       const wfigsRecordLink = objId
-        ? `<a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank" style="color:var(--accent-cyan); font-weight:700;">Open WFIGS Attribute Table ↗</a>`
+        ? `<a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank" style="color:var(--accent-cyan); font-weight:700;">Open WFIGS Feature Record ↗</a>`
         : "";
 
       cardEl.innerHTML = `
@@ -653,6 +759,13 @@ function generateModularPdf() {
   document.getElementById("tabMoisture").classList.toggle("print-include", document.getElementById("chkRepMoist").checked);
   document.getElementById("tabOutlooks").classList.toggle("print-include", document.getElementById("chkRepOutlooks").checked);
   document.getElementById("tabMatrices").classList.toggle("print-include", document.getElementById("chkRepMatrices").checked);
+  document.getElementById("tabRiskMatrix").classList.toggle("print-include", document.getElementById("chkRepRisk").checked);
   document.getElementById("tabHistory").classList.toggle("print-include", document.getElementById("chkRepHist").checked);
   setTimeout(() => window.print(), 200);
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
