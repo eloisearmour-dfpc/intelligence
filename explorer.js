@@ -64,7 +64,7 @@ const CO_TOWNS = [
 ];
 
 let alertsMap, spcMap, pickerMap, modalMap;
-let alertsBasemap, spcBasemap, pickerBasemap;
+let alertsBasemap, spcBasemap, pickerBasemap, activeAlertsLayer;
 let slotMarkers = [null, null, null, null];
 let fireCatalog = [];
 let currentHistoryMatches = [];
@@ -168,7 +168,33 @@ function renderImageIntoSlot(file, container) {
   reader.readAsDataURL(file);
 }
 
-// TAB 1: NWS DISCUSSIONS & ALERTS
+// SHARED COLORADO REFERENCE LAYERS (DFPC DISTRICTS + COLORADO COUNTIES)
+function addColoradoBoundaries(targetMap) {
+  // 1. Colorado Counties (light dashed lines)
+  fetch("https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_Counties_Generalized_Boundaries/FeatureServer/0/query?where=STATE_NAME%3D'Colorado'&outFields=NAME&f=geojson")
+    .then(r => r.json())
+    .then(geo => {
+      if (geo.features?.length && targetMap) {
+        L.geoJSON(geo, {
+          style: { color: "#64748b", weight: 1, dashArray: "3,3", fillOpacity: 0 },
+          onEachFeature: (f, lyr) => { if (f.properties?.NAME) lyr.bindTooltip(`${f.properties.NAME} County`, { sticky: true }); }
+        }).addTo(targetMap);
+      }
+    })
+    .catch(() => {});
+
+  // 2. DFPC Fire Management Districts (cyan boundaries)
+  fetch("https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson")
+    .then(r => r.json())
+    .then(geo => {
+      if (geo.features?.length && targetMap) {
+        L.geoJSON(geo, { style: { color: "#38bdf8", weight: 2, fillOpacity: 0.03 } }).addTo(targetMap);
+      }
+    })
+    .catch(() => {});
+}
+
+// TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS (WITH MAP POLYGONS)
 async function loadAllAFDs() {
   for (const wfo of ["BOU", "PUB", "GJT", "GLD"]) {
     const el = document.getElementById(`afd-${wfo}`);
@@ -193,17 +219,6 @@ async function loadAllAFDs() {
   }
 }
 
-function addDfpcDistrictsLayer(targetMap) {
-  fetch("https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson")
-    .then(r => r.json())
-    .then(geo => {
-      if (geo.features?.length && targetMap) {
-        L.geoJSON(geo, { style: { color: "#38bdf8", weight: 1.8, fillOpacity: 0.04 } }).addTo(targetMap);
-      }
-    })
-    .catch(() => {});
-}
-
 function initAlertsMap() {
   if (typeof L === "undefined") return;
   alertsMap = L.map("alertsMap").fitBounds(CO_BOUNDS);
@@ -215,20 +230,64 @@ function initAlertsMap() {
     { attribution: "Tiles &copy; Esri" }
   ).addTo(alertsMap);
 
-  addDfpcDistrictsLayer(alertsMap);
+  addColoradoBoundaries(alertsMap);
   loadActiveNwsAlerts();
 }
 
 async function loadActiveNwsAlerts() {
   const listEl = document.getElementById("alertsList");
+  listEl.innerHTML = "Fetching live Colorado NWS alerts...";
+  if (activeAlertsLayer && alertsMap) alertsMap.removeLayer(activeAlertsLayer);
+
   try {
     const res = await fetch("https://api.weather.gov/alerts/active?area=CO", { headers: NWS_HEADERS });
     const data = await res.json();
     const features = data.features || [];
+
     if (!features.length) {
-      listEl.innerHTML = `<div class="alert-item wind">No active NWS watches, warnings, or advisories in Colorado.</div>`;
+      listEl.innerHTML = `<div class="alert-item wind">No active NWS watches, warnings, or advisories in Colorado right now.</div>`;
       return;
     }
+
+    // Resolve zone geometries when direct alert geometry is null
+    const zoneCache = {};
+    const resolvedFeatures = [];
+    for (const f of features) {
+      if (f.geometry) {
+        resolvedFeatures.push(f);
+      } else if (Array.isArray(f.properties?.affectedZones)) {
+        for (const zUrl of f.properties.affectedZones.slice(0, 15)) {
+          try {
+            if (!zoneCache[zUrl]) {
+              const zr = await fetch(zUrl, { headers: NWS_HEADERS });
+              if (zr.ok) zoneCache[zUrl] = await zr.json();
+            }
+            if (zoneCache[zUrl]?.geometry) {
+              resolvedFeatures.push({ type: "Feature", geometry: zoneCache[zUrl].geometry, properties: f.properties });
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
+    if (alertsMap && resolvedFeatures.length) {
+      activeAlertsLayer = L.geoJSON({ type: "FeatureCollection", features: resolvedFeatures }, {
+        style: (feat) => {
+          const ev = (feat.properties?.event || "").toLowerCase();
+          const isFire = ev.includes("red flag") || ev.includes("fire");
+          return {
+            color: isFire ? "#ef4444" : "#eab308",
+            weight: 2,
+            fillColor: isFire ? "#ef4444" : "#eab308",
+            fillOpacity: 0.35
+          };
+        },
+        onEachFeature: (feat, lyr) => {
+          lyr.bindPopup(`<strong>${feat.properties.event}</strong><br>${feat.properties.areaDesc}`);
+        }
+      }).addTo(alertsMap);
+    }
+
     listEl.innerHTML = features.map(f => {
       const p = f.properties;
       const isFire = (p.event || "").toLowerCase().includes("fire") || (p.event || "").toLowerCase().includes("red flag");
@@ -239,7 +298,7 @@ async function loadActiveNwsAlerts() {
   }
 }
 
-// TAB 4: SPC COLORADO MAP WITH DFPC DISTRICTS
+// TAB 4: SPC COLORADO MAP WITH COUNTIES + DISTRICTS + WIND/RH & DRY T-STORMS
 async function initSpcColoradoMap() {
   if (typeof L === "undefined") return;
   spcMap = L.map("spcCoMap").fitBounds(CO_BOUNDS);
@@ -251,27 +310,43 @@ async function initSpcColoradoMap() {
     { attribution: "Tiles &copy; Esri" }
   ).addTo(spcMap);
 
-  addDfpcDistrictsLayer(spcMap);
+  addColoradoBoundaries(spcMap);
 
   const statusEl = document.getElementById("spcCoStatus");
   try {
-    const [d1, d2] = await Promise.all([
+    const [d1Wind, d2Wind, d1DryT, d2DryT] = await Promise.all([
       fetch("https://www.spc.noaa.gov/products/fire_wx/day1fireotlk_cat.lyr.geojson"),
-      fetch("https://www.spc.noaa.gov/products/fire_wx/day2fireotlk_cat.lyr.geojson")
+      fetch("https://www.spc.noaa.gov/products/fire_wx/day2fireotlk_cat.lyr.geojson"),
+      fetch("https://www.spc.noaa.gov/products/fire_wx/day1fireotlk_dryt.lyr.geojson"),
+      fetch("https://www.spc.noaa.gov/products/fire_wx/day2fireotlk_dryt.lyr.geojson")
     ]);
-    let hits = 0;
-    for (const r of [d1, d2]) {
-      if (!r.ok) continue;
-      const fc = await r.json();
+
+    const layers = [
+      { res: d1Wind, label: "Day 1 Wind/RH", color: "#eab308" },
+      { res: d2Wind, label: "Day 2 Wind/RH", color: "#f97316" },
+      { res: d1DryT, label: "Day 1 Dry T-Storm", color: "#a855f7" },
+      { res: d2DryT, label: "Day 2 Dry T-Storm", color: "#c084fc" }
+    ];
+
+    const hits = [];
+    for (const item of layers) {
+      if (!item.res.ok) continue;
+      const fc = await item.res.json();
       L.geoJSON(fc, {
         filter: (feat) => intersectsColorado(feat.geometry),
-        style: { color: "#eab308", fillColor: "#eab308", weight: 2, fillOpacity: 0.35 },
-        onEachFeature: () => { hits++; }
+        style: { color: item.color, fillColor: item.color, weight: 2, fillOpacity: 0.35 },
+        onEachFeature: (feat, lyr) => {
+          const lbl = feat.properties?.LABEL2 || feat.properties?.LABEL || "Risk";
+          hits.push(`${item.label}: ${lbl}`);
+          lyr.bindPopup(`<strong>SPC ${item.label}:</strong> ${lbl}`);
+        }
       }).addTo(spcMap);
     }
-    statusEl.textContent = hits ? `${hits} active SPC fire weather area(s) in Colorado.` : "No Elevated/Critical SPC areas in Colorado (Day 1–2).";
+    statusEl.textContent = hits.length
+      ? `Active SPC CO Areas: ${[...new Set(hits)].join(" | ")}`
+      : "Showing CO Counties & DFPC Districts. No Elevated/Critical SPC areas in Colorado (Day 1–2).";
   } catch (_) {
-    statusEl.textContent = "SPC GeoJSON feed unavailable.";
+    statusEl.textContent = "Showing CO Counties & DFPC Districts (SPC live polygons unavailable).";
   }
 }
 
@@ -302,7 +377,7 @@ function initMatrixPickerAndGrids() {
       { attribution: "Tiles &copy; Esri" }
     ).addTo(pickerMap);
 
-    addDfpcDistrictsLayer(pickerMap);
+    addColoradoBoundaries(pickerMap);
 
     pickerMap.on("click", (e) => {
       const slotIdx = parseInt(document.getElementById("mapTargetSlot").value, 10) || 0;
@@ -346,16 +421,17 @@ async function fetchCityMatrix(slotIdx, overrideName = null) {
   if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) return;
   const [lat, lon] = parts;
 
-  if (pickerMap) {
-    if (slotMarkers[slotIdx]) pickerMap.removeLayer(slotMarkers[slotIdx]);
-    slotMarkers[slotIdx] = L.circleMarker([lat, lon], {
-      radius: 7, fillColor: "#eab308", color: "#061321", weight: 2, fillOpacity: 0.95
-    }).bindTooltip(`Slot ${slotIdx + 1}`).addTo(pickerMap);
-  }
-
   try {
     const pt = await (await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: NWS_HEADERS })).json();
     const label = overrideName || `${pt.properties.relativeLocation.properties.city}, ${pt.properties.relativeLocation.properties.state}`;
+
+    if (pickerMap) {
+      if (slotMarkers[slotIdx]) pickerMap.removeLayer(slotMarkers[slotIdx]);
+      slotMarkers[slotIdx] = L.circleMarker([lat, lon], {
+        radius: 7, fillColor: "#eab308", color: "#061321", weight: 2, fillOpacity: 0.95
+      }).bindTooltip(`Slot ${slotIdx + 1}: ${label}`).addTo(pickerMap);
+    }
+
     const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
     renderCompactWxTable(container, `Slot ${slotIdx + 1}: ${label}`, gd.properties);
   } catch (e) {
@@ -407,7 +483,7 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 6: COLORADO FIRE HISTORY (1992–2024 CATALOG + DIRECT NIFC MAP LINK)
+// TAB 6: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS INCIDENT CARD)
 async function loadFireCatalogCsv() {
   for (const fname of ["Colorado Fire Catalog 1992-2024.csv", "Colorado Fire Catalog 1992-2024 - Colorado Fire Catalog 1992-2024.csv"]) {
     try {
@@ -500,47 +576,68 @@ async function inspectHistoricalFire(idx) {
   const f = currentHistoryMatches[idx];
   if (!f) return;
   document.getElementById("fireModal").style.display = "flex";
-  document.getElementById("modalFireTitle").textContent = `${f.name} (${f.year})`;
+  document.getElementById("modalFireTitle").textContent = `${f.name} (${f.year}) — WFIGS Incident Record`;
+
   const hasCoords = !isNaN(f.lat) && !isNaN(f.lon);
   const coordStr = hasCoords ? `${f.lat.toFixed(4)}°N, ${f.lon.toFixed(4)}°W` : "N/A";
-  const nifcMapUrl = hasCoords
-    ? `https://www.arcgis.com/apps/mapviewer/index.html?url=https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0&source=sd&center=${f.lon},${f.lat}&level=12`
-    : "https://data-nifc.opendata.arcgis.com/";
+  const cardEl = document.getElementById("modalWfigsCard");
 
-  document.getElementById("modalFireMeta").innerHTML =
-    `<strong>Date:</strong> ${f.dateStr} &bull; <strong>Size:</strong> ${Math.round(f.size).toLocaleString()} ac &bull; <strong>County:</strong> ${f.county} &bull; <strong>Coords:</strong> ${coordStr} &bull; <a href="${nifcMapUrl}" target="_blank" style="color:var(--accent-cyan);">Open NIFC Perimeter Map ↗</a>`;
+  cardEl.innerHTML = `
+    <div class="wfigs-inc-title">${f.name}</div>
+    <div class="wfigs-sub-id">FOD ID: ${f.fodId || "N/A"} &bull; Querying WFIGS perimeter & attributes...</div>
+    <div><strong>Discovered:</strong> ${f.dateStr}</div>
+    <div><strong>Catalog Size:</strong> ${Math.round(f.size).toLocaleString()} ac</div>
+    <div><strong>County:</strong> ${f.county}</div>
+    <div><strong>Reported Cause:</strong> ${f.cause}</div>
+    <div><strong>Ownership:</strong> ${f.owner}</div>
+    <div><strong>Coordinates:</strong> ${coordStr}</div>
+  `;
 
   if (modalMap) { modalMap.remove(); modalMap = null; }
-  const statusEl = document.getElementById("modalFirePerimeterStatus");
-  if (!hasCoords) { statusEl.textContent = "No coordinates recorded."; return; }
+  if (!hasCoords) return;
 
   modalMap = L.map("modalFireMap").setView([f.lat, f.lon], 12);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}").addTo(modalMap);
   L.marker([f.lat, f.lon]).addTo(modalMap).bindPopup(`<strong>${f.name}</strong><br>${Math.round(f.size).toLocaleString()} ac`).openPopup();
 
-  statusEl.textContent = "Querying NIFC Historic Fire Perimeters & WFIGS...";
   try {
     const geomParam = encodeURIComponent(JSON.stringify({ x: f.lon, y: f.lat, spatialReference: { wkid: 4326 } }));
     const where = encodeURIComponent(`FIRE_YEAR = ${f.year} OR FIRE_YEAR_INT = ${f.year}`);
     const url = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/query?where=${where}&geometry=${geomParam}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=10000&units=esriSRUnit_Meter&outFields=*&f=geojson`;
     const geo = await (await fetch(url)).json();
+
     if (geo.features?.length) {
-      const lyr = L.geoJSON(geo, { style: { color: "#ef4444", weight: 2.5, fillOpacity: 0.3 } }).addTo(modalMap);
+      const lyr = L.geoJSON(geo, { style: { color: "#ef4444", weight: 2.5, fillColor: "#ef4444", fillOpacity: 0.3 } }).addTo(modalMap);
       modalMap.fitBounds(lyr.getBounds());
       const p = geo.features[0].properties || {};
       const wName = p.INCIDENT || p.poly_IncidentName || f.name;
-      const wAcres = Math.round(p.GIS_ACRES || f.size).toLocaleString();
+      const irwin = p.IRWINID || p.attr_UniqueFireIdentifier || p.LOCAL_NUM || "N/A";
+      const forid = p.FORID || p.OBJECTID || "N/A";
+      const gisAcres = p.GIS_ACRES ? `${Math.round(p.GIS_ACRES).toLocaleString()} ac` : `${Math.round(f.size).toLocaleString()} ac`;
+      const method = p.MAP_METHOD || p.FEATURE_CAT || "WFIGS Perimeter";
       const objId = p.OBJECTID;
-      const recLink = objId
-        ? ` &bull; <a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank" style="color:var(--accent-cyan);">View WFIGS Feature Record ↗</a>`
+      const wfigsRecordLink = objId
+        ? `<a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank" style="color:var(--accent-cyan); font-weight:700;">Open WFIGS Attribute Table ↗</a>`
         : "";
-      statusEl.innerHTML = `<strong>WFIGS Perimeter Match:</strong> ${wName} (${wAcres} GIS ac)${recLink}`;
+
+      cardEl.innerHTML = `
+        <div class="wfigs-inc-title">${wName}</div>
+        <div class="wfigs-sub-id">
+          IRWIN / Local ID: ${irwin}<br>
+          WFIGS Record ID: ${forid} &bull; Type: WF - Wildfire
+        </div>
+        <div><strong>Discovered:</strong> ${f.dateStr}</div>
+        <div><strong>WFIGS Calculated Size:</strong> ${gisAcres}</div>
+        <div><strong>County:</strong> ${f.county}</div>
+        <div><strong>Reported Cause:</strong> ${p.CAUSE || f.cause}</div>
+        <div><strong>Ownership:</strong> ${p.AGENCY || f.owner}</div>
+        <div><strong>Perimeter Source:</strong> ${method}</div>
+        <div style="margin-top:8px;">${wfigsRecordLink}</div>
+      `;
     } else {
-      statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). No separate WFIGS polygon mapped within 10 km — <a href="${nifcMapUrl}" target="_blank" style="color:var(--accent-cyan);">Open NIFC Perimeter Layer at Location ↗</a>.`;
+      cardEl.querySelector(".wfigs-sub-id").textContent = `FOD ID: ${f.fodId} • Point ignition record (no separate WFIGS polygon mapped within 10 km).`;
     }
-  } catch (_) {
-    statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). <a href="${nifcMapUrl}" target="_blank" style="color:var(--accent-cyan);">Open NIFC Perimeter Layer ↗</a>`;
-  }
+  } catch (_) {}
 }
 
 function closeFireModal() { document.getElementById("fireModal").style.display = "none"; }
