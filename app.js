@@ -1,34 +1,31 @@
-const PUBLISHED_SHEET_CSV =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vS7EUqLBfBUvN2vlanZ5kSwgcR7xLbqOKILbAZbtkplKcoc1bK45goW-CSbIcNys1hDeaf1IBscnbWb/pub?output=csv";
-
 const NWS_HEADERS = {
   "Accept": "application/geo+json",
   "User-Agent": "DFPC_WFMS_Automation/1.0 (emy.keeling@state.co.us)"
 };
 
+// Matches your Matrix_Targets sheet defaults first, followed by frequent presets
 const CITY_PRESETS = [
-  { name: "Estes Park, CO", lat: 40.3772, lon: -105.5217 },
-  { name: "Grand Junction, CO", lat: 39.0639, lon: -108.5506 },
+  { name: "Akron, CO", lat: 40.1605, lon: -103.2144 },
+  { name: "Meeker, CO", lat: 40.0375, lon: -107.9131 },
   { name: "Pueblo, CO", lat: 38.2544, lon: -104.6091 },
   { name: "Durango, CO", lat: 37.2753, lon: -107.8801 },
+  { name: "Estes Park, CO", lat: 40.3772, lon: -105.5217 },
+  { name: "Grand Junction, CO", lat: 39.0639, lon: -108.5506 },
   { name: "Fort Collins, CO", lat: 40.5853, lon: -105.0844 },
   { name: "Idaho Springs, CO", lat: 39.7425, lon: -105.5136 },
   { name: "Gold Hill, CO", lat: 40.0636, lon: -105.4114 },
   { name: "Colorado Springs, CO", lat: 38.8339, lon: -104.8214 },
   { name: "Gunnison, CO", lat: 38.5458, lon: -106.9253 },
-  { name: "Steamboat Springs, CO", lat: 40.4850, lon: -106.8317 },
-  { name: "Trinidad, CO", lat: 37.1695, lon: -104.5005 },
-  { name: "Alamosa, CO", lat: 37.4694, lon: -105.8700 }
+  { name: "Steamboat Springs, CO", lat: 40.4850, lon: -106.8317 }
 ];
 
-const DEFAULT_SLOTS = [0, 1, 2, 3];
+const DEFAULT_SLOTS = [0, 1, 2, 3]; // Akron, Meeker, Pueblo, Durango
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 let fireCatalog = [];
 let alertsMap, districtsLayer, alertsLayer, spcMap, modalMap;
 
 document.addEventListener("DOMContentLoaded", () => {
   initHeaderDates();
-  syncFromGoogleSheet();
   initAlertsMap();
   initSpcColoradoMap();
   loadAllAFDs();
@@ -56,46 +53,11 @@ function toggleAdvisoryMode() {
   }
 }
 
-// ESRI WORLD TOPO HELPER (NO API KEY REQUIRED)
 function addEsriTopoBasemap(mapInstance) {
   L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
     { attribution: "Tiles &copy; Esri &mdash; USGS, NOAA" }
   ).addTo(mapInstance);
-}
-
-// AUTO-SYNC PUBLISHED GOOGLE SHEET (URL_Config)
-async function syncFromGoogleSheet() {
-  const statusEl = document.getElementById("sheetSyncStatus");
-  try {
-    const res = await fetch(PUBLISHED_SHEET_CSV);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    const lines = text.split(/\r?\n/).filter(Boolean);
-    let loadedCount = 0;
-
-    lines.slice(1).forEach(line => {
-      const cols = parseCsvLine(line);
-      const key = (cols[0] || "").trim();
-      const imgUrl = (cols[1] || "").trim();
-      if (!key || !imgUrl || !imgUrl.startsWith("http")) return;
-
-      const target = document.querySelector(`.drop-target[data-asset="${key}"]`);
-      if (target) {
-        const existingImg = target.querySelector("img");
-        if (existingImg) existingImg.remove();
-        const img = document.createElement("img");
-        img.src = imgUrl;
-        target.querySelector("span").style.display = "none";
-        target.appendChild(img);
-        loadedCount++;
-      }
-    });
-
-    statusEl.innerHTML = `<strong>URL_Config Sheet Synced:</strong> Loaded ${loadedCount} configured image asset(s). (You can also paste Ctrl+V into any box.)`;
-  } catch (e) {
-    statusEl.innerHTML = `<strong>URL_Config Sheet:</strong> Ready for manual paste (Ctrl+V) or upload (${e.message}).`;
-  }
 }
 
 // 1. NWS FIRE WEATHER DISCUSSIONS (STRICT NARRATIVE ONLY)
@@ -110,9 +72,7 @@ async function loadAllAFDs() {
       if (!latestUrl) throw new Error("No FWF found");
       const prodRes = await fetch(latestUrl, { headers: NWS_HEADERS });
       const prodData = await prodRes.json();
-      const rawText = prodData.productText || "";
-
-      el.textContent = extractCleanNwsDiscussion(rawText);
+      el.textContent = extractCleanNwsDiscussion(prodData.productText || "");
     } catch (err) {
       el.textContent = `Unable to fetch ${wfo} FWF (${err.message}). Click FWF ↗ to copy highlights.`;
     }
@@ -131,8 +91,8 @@ function extractCleanNwsDiscussion(rawText) {
     body = rawText.substring(timeMatch.index + timeMatch[0].length);
   }
 
-  // Cut cleanly before any zone forecast headers (COZ238-, KSZ013-, &&, $$, or ...THUNDERSTORMS IMPLY boilerplate)
-  const stopMatch = body.match(/\n\s*(?:&&|\$\$|[A-Z]{2}Z\d{3}-|\.\.\.[A-Z\s]+IMPLY|\.\.\.THE SMOKE DATA)/);
+  // Cut cleanly before zone headers, &&, $$, or NWS standard boilerplate lines
+  const stopMatch = body.match(/(?:&&|\$\$|[A-Z]{2}Z\d{3}-|\.\.\.THUNDERSTORMS IMPLY|THUNDERSTORMS IMPLY STRONG|\.\.\.ALL SURFACE WINDS|\.\.\.THE SMOKE DATA)/i);
   if (stopMatch) {
     body = body.substring(0, stopMatch.index);
   }
@@ -151,7 +111,7 @@ function extractCleanNwsDiscussion(rawText) {
   return `${issuedStr}${cleaned}`;
 }
 
-// 2. ACTIVE WATCHES & WARNINGS MAP (ESRI WORLD TOPO + DFPC DISTRICTS)
+// 2. ACTIVE WATCHES & WARNINGS MAP
 function initAlertsMap() {
   alertsMap = L.map("alertsMap").fitBounds(CO_BOUNDS);
   addEsriTopoBasemap(alertsMap);
@@ -249,7 +209,7 @@ async function loadActiveNwsAlerts() {
   }
 }
 
-// 8. SPC FIRE WEATHER OUTLOOK CLIPPED TO COLORADO (ESRI WORLD TOPO)
+// 8. SPC FIRE WEATHER OUTLOOK CLIPPED TO COLORADO
 async function initSpcColoradoMap() {
   spcMap = L.map("spcCoMap", { zoomControl: true }).fitBounds(CO_BOUNDS);
   addEsriTopoBasemap(spcMap);
@@ -296,8 +256,8 @@ async function initSpcColoradoMap() {
     renderSpcLayer(d2, "Day 2", "5,4");
 
     summaryEl.textContent = coHits.length
-      ? `SPC Colorado Highlights: ${[...new Set(coHits)].join(" | ")}`
-      : "SPC Day 1 & Day 2 Fire Weather Outlooks: No Elevated, Critical, or Extreme risk areas delineated inside Colorado.";
+      ? `SPC CO Highlights: ${[...new Set(coHits)].join(" | ")}`
+      : "No Elevated, Critical, or Extreme risk areas delineated inside Colorado (Day 1–2).";
   } catch (e) {
     summaryEl.textContent = "Unable to load live SPC GeoJSON layers (" + e.message + ").";
   }
@@ -532,7 +492,7 @@ function renderAppsScriptMatrix(container, locName, days) {
   `;
 }
 
-// 12. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY (1992-2024 CATALOG)
+// 12. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY
 function toggleHistorySection() {
   const checked = document.getElementById("chkIncludeHistory").checked;
   const sec = document.getElementById("historySection");
@@ -675,7 +635,6 @@ async function inspectHistoricalFire(idx) {
   addEsriTopoBasemap(modalMap);
   L.marker([f.lat, f.lon]).addTo(modalMap).bindPopup(`<strong>${f.name}</strong><br>${Math.round(f.size).toLocaleString()} ac (${f.dateStr})`).openPopup();
 
-  // Query NIFC WFIGS Interagency Fire Perimeter History for mapped polygon
   statusEl.textContent = "Searching NIFC Historic Fire Perimeters database for mapped footprint...";
   try {
     const cleanName = f.name.replace(/'/g, "''");
