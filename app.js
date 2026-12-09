@@ -21,12 +21,11 @@ const CITY_PRESETS = [
 const DEFAULT_SLOTS = [0, 1, 2, 3];
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 let fireCatalog = [];
-let alertsMap, districtsLayer, alertsLayer, spcMap, ercMap, modalMap;
+let alertsMap, districtsLayer, alertsLayer, spcMap, modalMap;
 
 document.addEventListener("DOMContentLoaded", () => {
   initHeaderDates();
   initAlertsMap();
-  initErcColoradoMap();
   initSpcColoradoMap();
   loadAllAFDs();
   initWeatherMatrices();
@@ -58,6 +57,15 @@ function addEsriTopoBasemap(mapInstance) {
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
     { attribution: "Tiles &copy; Esri &mdash; USGS, NOAA" }
   ).addTo(mapInstance);
+}
+
+// Toggle between live interactive iframe and static Ctrl+V print snapshot for ERC or SWE
+function toggleEmbedOverride(prefix) {
+  const iframe = document.getElementById(`${prefix}Iframe`);
+  const pasteBox = document.getElementById(`${prefix}PasteBox`);
+  const showingIframe = iframe.style.display !== "none";
+  iframe.style.display = showingIframe ? "none" : "block";
+  pasteBox.style.display = showingIframe ? "flex" : "none";
 }
 
 // 1. NWS FIRE WEATHER DISCUSSIONS (STRICT NARRATIVE ONLY)
@@ -205,63 +213,6 @@ async function loadActiveNwsAlerts() {
     }).join("");
   } catch (e) {
     listEl.innerHTML = `<div class="alert-item">NWS Alerts error: ${e.message}</div>`;
-  }
-}
-
-// 6. COLORADO ERC MAP (PUBLIC NIFC / RMA PSA & STATION PERCENTILES)
-async function initErcColoradoMap() {
-  ercMap = L.map("ercCoMap").fitBounds(CO_BOUNDS);
-  addEsriTopoBasemap(ercMap);
-
-  const statusEl = document.getElementById("ercCoStatus");
-  try {
-    const psaUrl = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/PSA_ERC_and_BI_Percentiles_and_Trends/FeatureServer/0/query?where=GACC%3D'RMA'&outFields=*&f=geojson";
-    const stnUrl = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/NFDRS_ERC_and_BI_Percentiles_and_Trends/FeatureServer/0/query?where=STATE%3D'CO'&outFields=*&f=geojson";
-
-    const [psaRes, stnRes] = await Promise.all([fetch(psaUrl), fetch(stnUrl)]);
-    let loadedAny = false;
-
-    if (psaRes.ok) {
-      const psaGeo = await psaRes.json();
-      if (psaGeo.features?.length) {
-        loadedAny = true;
-        L.geoJSON(psaGeo, {
-          style: (feat) => {
-            const p = feat.properties?.ERC_PCTL || feat.properties?.ERC_Percentile || 0;
-            const col = p >= 97 ? "#C10F3A" : p >= 90 ? "#ea580c" : p >= 80 ? "#D0A12B" : p >= 60 ? "#2563eb" : "#16a34a";
-            return { color: "#334155", weight: 1, fillColor: col, fillOpacity: 0.3 };
-          },
-          onEachFeature: (feat, lyr) => {
-            const pr = feat.properties;
-            lyr.bindPopup(`<strong>PSA: ${pr.PSA_NAME || pr.PSA || ""}</strong><br>Avg ERC Percentile: ${pr.ERC_PCTL ?? pr.ERC_Percentile ?? "N/A"}%`);
-          }
-        }).addTo(ercMap);
-      }
-    }
-
-    if (stnRes.ok) {
-      const stnGeo = await stnRes.json();
-      if (stnGeo.features?.length) {
-        loadedAny = true;
-        L.geoJSON(stnGeo, {
-          pointToLayer: (feat, latlng) => {
-            const p = feat.properties?.ERC_PCTL || feat.properties?.ERC_Percentile || 0;
-            const col = p >= 97 ? "#C10F3A" : p >= 90 ? "#ea580c" : p >= 80 ? "#eab308" : p >= 60 ? "#2563eb" : "#16a34a";
-            return L.circleMarker(latlng, { radius: 6, fillColor: col, color: "#111", weight: 1, fillOpacity: 0.9 });
-          },
-          onEachFeature: (feat, lyr) => {
-            const pr = feat.properties;
-            lyr.bindPopup(`<strong>RAWS: ${pr.STA_NM || pr.StationName || ""}</strong><br>ERC Percentile: ${pr.ERC_PCTL ?? pr.ERC_Percentile ?? "N/A"}%`);
-          }
-        }).addTo(ercMap);
-      }
-    }
-
-    statusEl.textContent = loadedAny
-      ? "Live NIFC/RMA ERC percentiles loaded (Green 0–60%, Blue 60–79%, Yellow 80–90%, Orange 90–97%, Red >97%)."
-      : "Public ERC feed returned no features (or requires FEMS login)—use CO-DFPC FEMS Map ↗ on right.";
-  } catch (e) {
-    statusEl.textContent = "Public ERC feed unavailable—use CO-DFPC FEMS Map ↗ on right to paste snapshot.";
   }
 }
 
@@ -548,7 +499,7 @@ function renderAppsScriptMatrix(container, locName, days) {
   `;
 }
 
-// 13. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY
+// 13. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY (SPATIAL WFIGS LOOKUP)
 function toggleHistorySection() {
   const checked = document.getElementById("chkIncludeHistory").checked;
   const sec = document.getElementById("historySection");
@@ -645,7 +596,7 @@ function renderFireHistory() {
   }).sort((a, b) => b.size - a.size);
 
   document.getElementById("historySummary").textContent =
-    `Found ${currentHistoryMatches.length} historical Colorado fires ≥ ${minAcres.toLocaleString()} acres within ±${windowDays} days of ${today.toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Click any fire name for coordinates, map & NIFC perimeter lookup:`;
+    `Found ${currentHistoryMatches.length} historical Colorado fires ≥ ${minAcres.toLocaleString()} acres within ±${windowDays} days of ${today.toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Click any fire name for WFIGS record, perimeter & map:`;
 
   const tbody = document.getElementById("historyBody");
   tbody.innerHTML = currentHistoryMatches.slice(0, 25).map((f, i) => `
@@ -671,12 +622,13 @@ async function inspectHistoricalFire(idx) {
 
   const hasCoords = !isNaN(f.lat) && !isNaN(f.lon);
   const coordStr = hasCoords ? `${f.lat.toFixed(4)}°N, ${f.lon.toFixed(4)}°W` : "Coordinates unavailable";
-  const gmapsLink = hasCoords ? `<a href="https://www.google.com/maps?q=${f.lat},${f.lon}" target="_blank">Open in Google Maps ↗</a>` : "";
+  const gmapsLink = hasCoords ? `<a href="https://www.google.com/maps?q=${f.lat},${f.lon}" target="_blank">Google Maps ↗</a>` : "";
+  const nifcPortalLink = `<a href="https://data-nifc.opendata.arcgis.com/search?q=${encodeURIComponent(f.name + ' ' + f.year)}" target="_blank">Search NIFC Open Data ↗</a>`;
 
   document.getElementById("modalFireMeta").innerHTML = `
-    <strong>Discovery Date:</strong> ${f.dateStr} &bull; <strong>Size:</strong> ${Math.round(f.size).toLocaleString()} acres &bull; <strong>County:</strong> ${f.county}<br>
+    <strong>Discovery Date:</strong> ${f.dateStr} &bull; <strong>Catalog Size:</strong> ${Math.round(f.size).toLocaleString()} acres &bull; <strong>County:</strong> ${f.county}<br>
     <strong>Cause:</strong> ${f.cause} &bull; <strong>Owner:</strong> ${f.owner} &bull; <strong>FOD ID:</strong> ${f.fodId}<br>
-    <strong>Ignition Point:</strong> ${coordStr} ${gmapsLink}
+    <strong>Ignition Point:</strong> ${coordStr} &bull; ${gmapsLink} &bull; ${nifcPortalLink}
   `;
 
   if (modalMap) { modalMap.remove(); modalMap = null; }
@@ -691,24 +643,37 @@ async function inspectHistoricalFire(idx) {
   addEsriTopoBasemap(modalMap);
   L.marker([f.lat, f.lon]).addTo(modalMap).bindPopup(`<strong>${f.name}</strong><br>${Math.round(f.size).toLocaleString()} ac (${f.dateStr})`).openPopup();
 
-  statusEl.textContent = "Searching NIFC Historic Fire Perimeters database for mapped footprint...";
+  // Spatial + Year lookup against NIFC Interagency Fire Perimeter History (All Years)
+  statusEl.textContent = "Searching NIFC Historic Fire Perimeters by location & year...";
   try {
-    const cleanName = f.name.replace(/'/g, "''");
-    const where = encodeURIComponent(`attr_FireYear = ${f.year} AND poly_IncidentName LIKE '%${cleanName}%'`);
-    const nifcUrl = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0/query?where=${where}&outFields=*&f=geojson`;
-    const res = await fetch(nifcUrl);
+    const geomParam = encodeURIComponent(JSON.stringify({ x: f.lon, y: f.lat, spatialReference: { wkid: 4326 } }));
+    const where = encodeURIComponent(`FIRE_YEAR = ${f.year} OR FIRE_YEAR_INT = ${f.year}`);
+    const histPerimUrl = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/query?where=${where}&geometry=${geomParam}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=5000&units=esriSRUnit_Meter&outFields=*&f=geojson`;
+
+    const res = await fetch(histPerimUrl);
     const geo = await res.json();
+
     if (geo.features && geo.features.length > 0) {
       const perimLayer = L.geoJSON(geo, {
         style: { color: "#C10F3A", weight: 2.5, fillColor: "#C10F3A", fillOpacity: 0.3 }
       }).addTo(modalMap);
       modalMap.fitBounds(perimLayer.getBounds());
-      statusEl.textContent = `Found mapped NIFC perimeter (${geo.features.length} polygon feature(s)) for ${f.name}.`;
+
+      const p = geo.features[0].properties || {};
+      const wfigsName = p.INCIDENT || p.poly_IncidentName || f.name;
+      const wfigsAcres = p.GIS_ACRES ? `${Math.round(p.GIS_ACRES).toLocaleString()} GIS ac` : "";
+      const irwinId = p.IRWINID || p.attr_IrwinID || "";
+      const objId = p.OBJECTID || "";
+      const featureLink = objId
+        ? ` &bull; <a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank">View WFIGS Feature Record ↗</a>`
+        : "";
+
+      statusEl.innerHTML = `<strong>WFIGS Perimeter Match:</strong> ${wfigsName} (${wfigsAcres}${irwinId ? `, IRWIN: ${irwinId}` : ""})${featureLink}`;
     } else {
-      statusEl.textContent = `Showing catalog ignition point (${coordStr}). No separate NIFC polygon matched '${f.name}' (${f.year}).`;
+      statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). No separate WFIGS polygon mapped within 5 km for ${f.year} — ${nifcPortalLink}.`;
     }
   } catch (e) {
-    statusEl.textContent = `Showing catalog ignition point (${coordStr}).`;
+    statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). ${nifcPortalLink}`;
   }
 }
 
