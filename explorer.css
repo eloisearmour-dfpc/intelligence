@@ -182,7 +182,8 @@ body {
 /* NWS Discussions */
 .afd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .afd-card { border: 1px solid var(--border); border-left: 3px solid var(--accent-cyan); border-radius: 5px; padding: 8px; background: var(--bg-surface-alt); }
-.afd-title { font-weight: 800; color: var(--accent-cyan); margin-bottom: 4px; font-size: 12px; }
+.afd-title { font-weight: 800; color: var(--accent-cyan); margin-bottom: 4px; font-size: 12px; display: flex; justify-content: space-between; }
+.afd-title a { color: var(--accent-gold); text-decoration: none; font-size: 11px; }
 .afd-body { font-size: 11.5px; line-height: 1.42; max-height: 175px; overflow-y: auto; white-space: pre-wrap; background: var(--bg-surface); padding: 7px; border: 1px solid var(--border); }
 
 /* Map & Alerts */
@@ -213,12 +214,20 @@ body {
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #111; }
 .swatch { display: inline-block; width: 14px; height: 11px; border: 1.5px solid; border-radius: 2px; }
 
-/* Uniform Media & Drop Targets */
+/* Uniform Media, Clickable Outlooks & Drop Targets */
+.two-col-equal { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .three-col-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.four-img-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.four-img-grid img, .full-img, .uniform-media { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 5px; display: block; }
-.mini-lbl { font-size: 11px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
-.spc-co-box { width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; border: 1px solid var(--border); }
+.uniform-media, .clickable-img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  display: block;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.clickable-img:hover { border-color: var(--accent-cyan); transform: scale(1.006); }
+.mini-lbl { font-size: 11.5px; font-weight: 700; color: var(--text-main); margin-bottom: 5px; }
+.spc-co-box { width: 100%; aspect-ratio: 4 / 3; border-radius: 5px; border: 1px solid var(--border); }
 
 .drop-target {
   border: 2px dashed var(--accent-cyan);
@@ -233,7 +242,6 @@ body {
   cursor: pointer;
   background: var(--bg-surface-alt);
 }
-.drop-target.uniform-box { width: 100%; aspect-ratio: 4 / 3; }
 .drop-target img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 
 /* Tab 5: Map Picker + 4 Matrices */
@@ -267,7 +275,7 @@ body {
 
 .table-scroll { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-.data-table th, .data-table td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
+.data-table th, .data-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
 .data-table th { background: #0b2239; color: #fff; }
 .fire-link { color: var(--accent-cyan); font-weight: 700; cursor: pointer; text-decoration: underline; }
 
