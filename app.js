@@ -1,3 +1,6 @@
+const PUBLISHED_SHEET_CSV =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vS7EUqLBfBUvN2vlanZ5kSwgcR7xLbqOKILbAZbtkplKcoc1bK45goW-CSbIcNys1hDeaf1IBscnbWb/pub?output=csv";
+
 const NWS_HEADERS = {
   "Accept": "application/geo+json",
   "User-Agent": "DFPC_WFMS_Automation/1.0 (emy.keeling@state.co.us)"
@@ -21,10 +24,11 @@ const CITY_PRESETS = [
 const DEFAULT_SLOTS = [0, 1, 2, 3];
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 let fireCatalog = [];
-let alertsMap, districtsLayer, alertsLayer, spcMap;
+let alertsMap, districtsLayer, alertsLayer, spcMap, modalMap;
 
 document.addEventListener("DOMContentLoaded", () => {
   initHeaderDates();
+  syncFromGoogleSheet();
   initAlertsMap();
   initSpcColoradoMap();
   loadAllAFDs();
@@ -52,22 +56,30 @@ function toggleAdvisoryMode() {
   }
 }
 
-// OPTIONAL GOOGLE SHEET URL_CONFIG SYNC
+// ESRI WORLD TOPO HELPER (NO API KEY REQUIRED)
+function addEsriTopoBasemap(mapInstance) {
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "Tiles &copy; Esri &mdash; USGS, NOAA" }
+  ).addTo(mapInstance);
+}
+
+// AUTO-SYNC PUBLISHED GOOGLE SHEET (URL_Config)
 async function syncFromGoogleSheet() {
-  const url = document.getElementById("sheetCsvUrl").value.trim();
-  if (!url) {
-    alert("Paste your published URL_Config CSV link first.");
-    return;
-  }
+  const statusEl = document.getElementById("sheetSyncStatus");
   try {
-    const res = await fetch(url);
+    const res = await fetch(PUBLISHED_SHEET_CSV);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
     const lines = text.split(/\r?\n/).filter(Boolean);
+    let loadedCount = 0;
+
     lines.slice(1).forEach(line => {
       const cols = parseCsvLine(line);
       const key = (cols[0] || "").trim();
       const imgUrl = (cols[1] || "").trim();
-      if (!key || !imgUrl) return;
+      if (!key || !imgUrl || !imgUrl.startsWith("http")) return;
+
       const target = document.querySelector(`.drop-target[data-asset="${key}"]`);
       if (target) {
         const existingImg = target.querySelector("img");
@@ -76,14 +88,17 @@ async function syncFromGoogleSheet() {
         img.src = imgUrl;
         target.querySelector("span").style.display = "none";
         target.appendChild(img);
+        loadedCount++;
       }
     });
+
+    statusEl.innerHTML = `<strong>URL_Config Sheet Synced:</strong> Loaded ${loadedCount} configured image asset(s). (You can also paste Ctrl+V into any box.)`;
   } catch (e) {
-    alert("Failed to sync Google Sheet CSV: " + e.message);
+    statusEl.innerHTML = `<strong>URL_Config Sheet:</strong> Ready for manual paste (Ctrl+V) or upload (${e.message}).`;
   }
 }
 
-// 1. NWS FIRE WEATHER FORECASTS (BOU, PUB, GJT, GLD)
+// 1. NWS FIRE WEATHER DISCUSSIONS (STRICT NARRATIVE ONLY)
 async function loadAllAFDs() {
   const offices = ["BOU", "PUB", "GJT", "GLD"];
   for (const wfo of offices) {
@@ -95,22 +110,51 @@ async function loadAllAFDs() {
       if (!latestUrl) throw new Error("No FWF found");
       const prodRes = await fetch(latestUrl, { headers: NWS_HEADERS });
       const prodData = await prodRes.json();
-      const text = prodData.productText || "";
-      const discMatch = text.match(/\.DISCUSSION\.\.\.([\s\S]*?)(?:\n&&|\n\.[A-Z])/);
-      el.textContent = discMatch ? discMatch[1].trim() : text.slice(0, 1500).trim();
+      const rawText = prodData.productText || "";
+
+      el.textContent = extractCleanNwsDiscussion(rawText);
     } catch (err) {
       el.textContent = `Unable to fetch ${wfo} FWF (${err.message}). Click FWF ↗ to copy highlights.`;
     }
   }
 }
 
-// 2. ACTIVE WATCHES & WARNINGS MAP (WITH ZONE GEOMETRY RESOLUTION)
+function extractCleanNwsDiscussion(rawText) {
+  const timeMatch = rawText.match(/\b\d{1,4}\s[AP]M\s[A-Z]{3,4}\s[A-Z][a-z]{2}\s[A-Z][a-z]{2}\s\d{1,2}\s\d{4}\b/i);
+  const issuedStr = timeMatch ? `Issued: ${timeMatch[0]}\n\n` : "";
+
+  let body = rawText;
+  const discIdx = rawText.search(/\.DISCUSSION\.\.\./i);
+  if (discIdx !== -1) {
+    body = rawText.substring(discIdx + 13);
+  } else if (timeMatch) {
+    body = rawText.substring(timeMatch.index + timeMatch[0].length);
+  }
+
+  // Cut cleanly before any zone forecast headers (COZ238-, KSZ013-, &&, $$, or ...THUNDERSTORMS IMPLY boilerplate)
+  const stopMatch = body.match(/\n\s*(?:&&|\$\$|[A-Z]{2}Z\d{3}-|\.\.\.[A-Z\s]+IMPLY|\.\.\.THE SMOKE DATA)/);
+  if (stopMatch) {
+    body = body.substring(0, stopMatch.index);
+  }
+
+  const cleaned = body
+    .replace(/\r/g, "")
+    .replace(/\n{2,}/g, "<<PAR>>")
+    .replace(/\n/g, " ")
+    .replace(/<<PAR>>/g, "\n\n")
+    .replace(/ {2,}/g, " ")
+    .trim();
+
+  if (!cleaned || cleaned.includes("automatically generated forecast with no discussion")) {
+    return `${issuedStr}No narrative discussion issued (automated winter/off-season product).`;
+  }
+  return `${issuedStr}${cleaned}`;
+}
+
+// 2. ACTIVE WATCHES & WARNINGS MAP (ESRI WORLD TOPO + DFPC DISTRICTS)
 function initAlertsMap() {
   alertsMap = L.map("alertsMap").fitBounds(CO_BOUNDS);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO"
-  }).addTo(alertsMap);
-
+  addEsriTopoBasemap(alertsMap);
   loadDfpcDistricts();
   loadActiveNwsAlerts();
 }
@@ -121,7 +165,7 @@ async function loadDfpcDistricts() {
     const res = await fetch(url);
     const geojson = await res.json();
     districtsLayer = L.geoJSON(geojson, {
-      style: { color: "#14284B", weight: 1.8, fillOpacity: 0.03 }
+      style: { color: "#14284B", weight: 2, fillOpacity: 0.04 }
     }).addTo(alertsMap);
   } catch (e) {
     console.warn("DFPC Districts layer failed:", e);
@@ -145,12 +189,10 @@ async function loadActiveNwsAlerts() {
     const data = await res.json();
     const features = data.features || [];
 
-    // Resolve zone polygons for alerts where geometry is null (standard for Red Flag / High Wind)
     const zoneCache = {};
     const resolvedFeatures = [];
 
     for (const f of features) {
-      const ev = f.properties?.event || "";
       if (f.geometry) {
         resolvedFeatures.push(f);
       } else if (Array.isArray(f.properties?.affectedZones)) {
@@ -207,14 +249,11 @@ async function loadActiveNwsAlerts() {
   }
 }
 
-// 8. SPC FIRE WEATHER OUTLOOK CLIPPED TO COLORADO
+// 8. SPC FIRE WEATHER OUTLOOK CLIPPED TO COLORADO (ESRI WORLD TOPO)
 async function initSpcColoradoMap() {
   spcMap = L.map("spcCoMap", { zoomControl: true }).fitBounds(CO_BOUNDS);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO"
-  }).addTo(spcMap);
+  addEsriTopoBasemap(spcMap);
 
-  // Add Colorado state outline from DFPC Districts dissolved/stroked
   try {
     const distUrl = "https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=DISTRICT&f=geojson";
     const dRes = await fetch(distUrl);
@@ -310,7 +349,7 @@ function renderImageIntoSlot(file, container) {
   reader.readAsDataURL(file);
 }
 
-// 10. 4-LOCATION 6-DAY WEATHER MATRICES (EXACT APPS SCRIPT SCHEMA)
+// 11. 4-LOCATION 6-DAY WEATHER MATRICES
 function initWeatherMatrices() {
   const grid = document.getElementById("matricesGrid");
   grid.innerHTML = "";
@@ -493,16 +532,31 @@ function renderAppsScriptMatrix(container, locName, days) {
   `;
 }
 
-// 11. THIS WEEK IN COLORADO FIRE HISTORY (1992-2024 CATALOG)
+// 12. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY (1992-2024 CATALOG)
+function toggleHistorySection() {
+  const checked = document.getElementById("chkIncludeHistory").checked;
+  const sec = document.getElementById("historySection");
+  const body = document.getElementById("historySectionBody");
+  body.style.display = checked ? "block" : "none";
+  sec.classList.toggle("exclude-print", !checked);
+}
+
 async function loadFireCatalogCsv() {
-  try {
-    const res = await fetch(encodeURI("Colorado Fire Catalog 1992-2024.csv"));
-    if (!res.ok) throw new Error("CSV not found");
-    parseFireCatalog(await res.text());
-  } catch (e) {
-    document.getElementById("historySummary").textContent =
-      "Place 'Colorado Fire Catalog 1992-2024.csv' in your repo root (or click Load CSV above).";
+  const candidates = [
+    "Colorado Fire Catalog 1992-2024.csv",
+    "Colorado Fire Catalog 1992-2024 - Colorado Fire Catalog 1992-2024.csv"
+  ];
+  for (const fname of candidates) {
+    try {
+      const res = await fetch(encodeURI(fname));
+      if (res.ok) {
+        parseFireCatalog(await res.text());
+        return;
+      }
+    } catch (_) {}
   }
+  document.getElementById("historySummary").textContent =
+    "Could not auto-locate CSV in repo root—click 'CSV' button on the right to load it.";
 }
 
 function handleManualCsvUpload(event) {
@@ -537,19 +591,25 @@ function parseFireCatalog(csvText) {
     const discRaw = cols[idx("DISCOVERY_DATE")] || "";
     const parsedDate = new Date(discRaw);
     return {
+      fodId: cols[idx("FOD_ID")] || "",
       name: cols[idx("BEST_NAME")] || "Unnamed Fire",
+      year: cols[idx("FIRE_YEAR")] || (isNaN(parsedDate) ? "" : parsedDate.getFullYear()),
       dateStr: discRaw.split(" ")[0],
       month: isNaN(parsedDate) ? null : parsedDate.getMonth() + 1,
       day: isNaN(parsedDate) ? null : parsedDate.getDate(),
       size: parseFloat(cols[idx("FIRE_SIZE")]) || 0,
       cause: cols[idx("NWCG_GENERAL_CAUSE")] || cols[idx("NWCG_CAUSE_CLASSIFICATION")] || "Undetermined",
       owner: cols[idx("OWNER_DESCR")] || "",
-      county: cols[idx("FIPS_NAME")] || ""
+      county: cols[idx("FIPS_NAME")] || "",
+      lat: parseFloat(cols[idx("LATITUDE")]),
+      lon: parseFloat(cols[idx("LONGITUDE")])
     };
   }).filter(f => f.month !== null && f.day !== null);
 
   renderFireHistory();
 }
+
+let currentHistoryMatches = [];
 
 function renderFireHistory() {
   if (!fireCatalog.length) return;
@@ -560,7 +620,7 @@ function renderFireHistory() {
   const refYear = 2000;
   const todayRef = new Date(refYear, today.getMonth(), today.getDate());
 
-  const matches = fireCatalog.filter(f => {
+  currentHistoryMatches = fireCatalog.filter(f => {
     if (f.size < minAcres) return false;
     const fRef = new Date(refYear, f.month - 1, f.day);
     let diffDays = Math.abs((fRef - todayRef) / 86400000);
@@ -569,18 +629,74 @@ function renderFireHistory() {
   }).sort((a, b) => b.size - a.size);
 
   document.getElementById("historySummary").textContent =
-    `Found ${matches.length} historical Colorado fires ≥ ${minAcres.toLocaleString()} acres within ±${windowDays} days of ${today.toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Check fires below to include in PDF export:`;
+    `Found ${currentHistoryMatches.length} historical Colorado fires ≥ ${minAcres.toLocaleString()} acres within ±${windowDays} days of ${today.toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Click any fire name for coordinates, map & NIFC perimeter lookup:`;
 
   const tbody = document.getElementById("historyBody");
-  tbody.innerHTML = matches.slice(0, 25).map((f, i) => `
+  tbody.innerHTML = currentHistoryMatches.slice(0, 25).map((f, i) => `
     <tr class="${i >= 8 ? "unselected-row" : ""}">
       <td class="no-print"><input type="checkbox" ${i < 8 ? "checked" : ""} onchange="this.closest('tr').classList.toggle('unselected-row', !this.checked)"></td>
       <td>${f.dateStr}</td>
-      <td><strong>${f.name}</strong></td>
+      <td><span class="fire-link" onclick="inspectHistoricalFire(${i})">${f.name}</span></td>
       <td>${f.county}</td>
       <td>${Math.round(f.size).toLocaleString()} ac</td>
       <td>${f.cause}</td>
       <td>${f.owner}</td>
     </tr>
   `).join("");
+}
+
+async function inspectHistoricalFire(idx) {
+  const f = currentHistoryMatches[idx];
+  if (!f) return;
+
+  const modal = document.getElementById("fireModal");
+  modal.style.display = "flex";
+  document.getElementById("modalFireTitle").textContent = `${f.name} (${f.year})`;
+
+  const hasCoords = !isNaN(f.lat) && !isNaN(f.lon);
+  const coordStr = hasCoords ? `${f.lat.toFixed(4)}°N, ${f.lon.toFixed(4)}°W` : "Coordinates unavailable";
+  const gmapsLink = hasCoords ? `<a href="https://www.google.com/maps?q=${f.lat},${f.lon}" target="_blank">Open in Google Maps ↗</a>` : "";
+
+  document.getElementById("modalFireMeta").innerHTML = `
+    <strong>Discovery Date:</strong> ${f.dateStr} &bull; <strong>Size:</strong> ${Math.round(f.size).toLocaleString()} acres &bull; <strong>County:</strong> ${f.county}<br>
+    <strong>Cause:</strong> ${f.cause} &bull; <strong>Owner:</strong> ${f.owner} &bull; <strong>FOD ID:</strong> ${f.fodId}<br>
+    <strong>Ignition Point:</strong> ${coordStr} ${gmapsLink}
+  `;
+
+  if (modalMap) { modalMap.remove(); modalMap = null; }
+  const statusEl = document.getElementById("modalFirePerimeterStatus");
+
+  if (!hasCoords) {
+    statusEl.textContent = "No latitude/longitude coordinates recorded for this fire in the catalog.";
+    return;
+  }
+
+  modalMap = L.map("modalFireMap").setView([f.lat, f.lon], 12);
+  addEsriTopoBasemap(modalMap);
+  L.marker([f.lat, f.lon]).addTo(modalMap).bindPopup(`<strong>${f.name}</strong><br>${Math.round(f.size).toLocaleString()} ac (${f.dateStr})`).openPopup();
+
+  // Query NIFC WFIGS Interagency Fire Perimeter History for mapped polygon
+  statusEl.textContent = "Searching NIFC Historic Fire Perimeters database for mapped footprint...";
+  try {
+    const cleanName = f.name.replace(/'/g, "''");
+    const where = encodeURIComponent(`attr_FireYear = ${f.year} AND poly_IncidentName LIKE '%${cleanName}%'`);
+    const nifcUrl = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0/query?where=${where}&outFields=*&f=geojson`;
+    const res = await fetch(nifcUrl);
+    const geo = await res.json();
+    if (geo.features && geo.features.length > 0) {
+      const perimLayer = L.geoJSON(geo, {
+        style: { color: "#C10F3A", weight: 2.5, fillColor: "#C10F3A", fillOpacity: 0.3 }
+      }).addTo(modalMap);
+      modalMap.fitBounds(perimLayer.getBounds());
+      statusEl.textContent = `Found mapped NIFC perimeter (${geo.features.length} polygon feature(s)) for ${f.name}.`;
+    } else {
+      statusEl.textContent = `Showing catalog ignition point (${coordStr}). No separate NIFC polygon matched '${f.name}' (${f.year}).`;
+    }
+  } catch (e) {
+    statusEl.textContent = `Showing catalog ignition point (${coordStr}).`;
+  }
+}
+
+function closeFireModal() {
+  document.getElementById("fireModal").style.display = "none";
 }
