@@ -32,6 +32,12 @@ document.addEventListener("DOMContentLoaded", () => {
   loadFireCatalogCsv();
 });
 
+// Re-center Leaflet maps cleanly right before Print / PDF Export so eastern plains never clip
+window.addEventListener("beforeprint", () => {
+  if (alertsMap) { alertsMap.invalidateSize(); alertsMap.fitBounds(CO_BOUNDS); }
+  if (spcMap) { spcMap.invalidateSize(); spcMap.fitBounds(CO_BOUNDS); }
+});
+
 function initHeaderDates() {
   const now = new Date();
   const end = new Date(now);
@@ -59,7 +65,6 @@ function addEsriTopoBasemap(mapInstance) {
   ).addTo(mapInstance);
 }
 
-// Toggle between live interactive iframe and static Ctrl+V print snapshot for ERC or SWE
 function toggleEmbedOverride(prefix) {
   const iframe = document.getElementById(`${prefix}Iframe`);
   const pasteBox = document.getElementById(`${prefix}PasteBox`);
@@ -262,9 +267,9 @@ async function initSpcColoradoMap() {
       }).addTo(spcMap);
     }
 
-    summaryEl.textContent = coHits.length
-      ? `SPC CO Highlights: ${[...new Set(coHits)].join(" | ")}`
-      : "No Wind/RH or Dry Thunderstorm risk areas delineated inside Colorado (Day 1–2).";
+    summaryEl.innerHTML = coHits.length
+      ? `<strong>SPC CO Highlights:</strong> ${[...new Set(coHits)].join(" | ")}`
+      : "<strong>SPC CO Status:</strong> No Wind/RH or Dry Thunderstorm risk areas delineated inside Colorado (Day 1–2).";
   } catch (e) {
     summaryEl.textContent = "Unable to load live SPC GeoJSON layers (" + e.message + ").";
   }
@@ -316,7 +321,7 @@ function renderImageIntoSlot(file, container) {
   reader.readAsDataURL(file);
 }
 
-// 12. 4-LOCATION 6-DAY WEATHER MATRICES
+// 12. COMPACT COLOR-CODED 4-LOCATION 6-DAY WEATHER MATRICES
 function initWeatherMatrices() {
   const grid = document.getElementById("matricesGrid");
   grid.innerHTML = "";
@@ -464,18 +469,18 @@ function renderAppsScriptMatrix(container, locName, days) {
   }).join("");
 
   const rows = [
-    { label: "Max Temp (F)", fn: d => cToF(d.maxT) },
-    { label: "Min Temp (F)", fn: d => cToF(d.minT) },
+    { label: "Max Temp (F)", fn: d => cToF(d.maxT), cls: v => v >= 85 ? "cell-temp-hi" : (v <= 35 ? "cell-temp-lo" : "") },
+    { label: "Min Temp (F)", fn: d => cToF(d.minT), cls: v => v <= 20 ? "cell-temp-lo" : "" },
     { label: "Max RH (%)", fn: d => Math.round(d.maxRh) },
-    { label: "Min RH (%)", fn: d => Math.round(d.minRh), cls: v => v <= 15 ? "rh-low" : "" },
+    { label: "Min RH (%)", fn: d => Math.round(d.minRh), cls: v => v <= 15 ? "cell-rh-crit" : (v <= 22 ? "cell-rh-low" : (v <= 30 ? "cell-rh-mod" : "")) },
     { label: "Max Dew (F)", fn: d => cToF(d.maxDew) },
     { label: "Min Dew (F)", fn: d => cToF(d.minDew) },
-    { label: "Max Wind (mph)", fn: d => kmhToMph(d.maxW) },
+    { label: "Max Wind (mph)", fn: d => kmhToMph(d.maxW), cls: v => v >= 20 ? "cell-wind-md" : "" },
     { label: "Min Wind (mph)", fn: d => kmhToMph(d.minW) },
-    { label: "Max Gust (mph)", fn: d => kmhToMph(d.maxG), cls: v => v >= 30 ? "wind-high" : "" },
+    { label: "Max Gust (mph)", fn: d => kmhToMph(d.maxG), cls: v => v >= 40 ? "cell-wind-hi" : (v >= 25 ? "cell-wind-md" : "") },
     { label: "Max Gust Time", fn: d => d.maxGTime },
     { label: "Max Gust Dir", fn: d => d.maxGDir },
-    { label: "Max PoP (%)", fn: d => Math.round(d.maxPop) },
+    { label: "Max PoP (%)", fn: d => Math.round(d.maxPop), cls: v => v >= 30 ? "cell-pop-wet" : "" },
     { label: "Max Sky (%)", fn: d => Math.round(d.maxSky) },
     { label: "Min Sky (%)", fn: d => Math.round(d.minSky) },
     { label: "Max MixHgt (ft)", fn: d => mToFt(d.maxMix) },
@@ -643,7 +648,6 @@ async function inspectHistoricalFire(idx) {
   addEsriTopoBasemap(modalMap);
   L.marker([f.lat, f.lon]).addTo(modalMap).bindPopup(`<strong>${f.name}</strong><br>${Math.round(f.size).toLocaleString()} ac (${f.dateStr})`).openPopup();
 
-  // Spatial + Year lookup against NIFC Interagency Fire Perimeter History (All Years)
   statusEl.textContent = "Searching NIFC Historic Fire Perimeters by location & year...";
   try {
     const geomParam = encodeURIComponent(JSON.stringify({ x: f.lon, y: f.lat, spatialReference: { wkid: 4326 } }));
