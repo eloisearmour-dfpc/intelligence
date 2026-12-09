@@ -62,16 +62,13 @@ body {
   border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #eab308;
 }
-.pl-strip select {
-  background: #0b2239;
-  color: #fff;
-  border: 1px solid #2b527c;
-  border-radius: 3px;
-  font-weight: 800;
+.pl-pill {
+  color: #eab308;
+  text-decoration: none;
   padding: 1px 4px;
 }
+.pl-pill strong { color: #fff; }
 
 .btn-theme {
   background: #102a46;
@@ -116,18 +113,19 @@ body {
 .header-brand-row { display: flex; align-items: center; gap: 14px; }
 .banner-crest { height: 58px; width: auto; border-radius: 6px; border: 1px solid rgba(255,255,255,0.25); }
 .eyebrow { font-size: 10.5px; font-weight: 800; color: #38bdf8; letter-spacing: 0.8px; }
-.incident-bar h1 { margin: 2px 0 4px; font-size: 20px; color: #fff; outline: none; }
+.incident-bar h1 { margin: 2px 0 4px; font-size: 20px; color: #fff; }
 .meta-line { font-size: 12px; color: #cbd5e1; }
 .badge-pill {
   background: rgba(56, 189, 248, 0.18);
   border: 1px solid #38bdf8;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 12px;
   font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
+  font-weight: 800;
+  letter-spacing: 0.3px;
 }
-.badge-pill.special { background: #dc2626; border-color: #eab308; }
+.badge-pill.watch { background: #d97706; border-color: #fef08a; color: #fff; }
+.badge-pill.special { background: #dc2626; border-color: #fef08a; color: #fff; }
 
 /* Tabs */
 .tab-bar {
@@ -171,7 +169,6 @@ body {
 .card-header h3 { margin: 0; font-size: 15px; color: var(--text-main); }
 .card-header p { margin: 2px 0 0; font-size: 11.5px; color: var(--text-muted); }
 
-/* Keep Esri World Topo maps legible even in Dark Theme */
 [data-theme="dark"] .leaflet-tile-pane {
   filter: brightness(0.86) contrast(1.06);
 }
@@ -211,17 +208,31 @@ body {
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #111; }
 .swatch { display: inline-block; width: 14px; height: 11px; border: 1.5px solid; border-radius: 2px; }
 
-/* TAB 3: SQUARE-PROPORTIONED COLORADO FRAMES */
+/* TAB 3: HEADER-CROPPED SQUARE COLORADO FRAMES */
 .square-co-box {
   width: 100%;
   max-width: 820px;
   margin: 0 auto;
 }
-.square-iframe {
-  width: 100%;
-  height: 640px;
+.cropped-viewport {
+  height: 560px;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 6px;
+  background: #fff;
+}
+.cropped-swe-iframe {
+  width: 100%;
+  height: 705px;
+  margin-top: -142px;
+  border: none;
+  display: block;
+}
+.cropped-vpd-iframe {
+  width: 100%;
+  height: 695px;
+  margin-top: -132px;
+  border: none;
   display: block;
 }
 
@@ -267,14 +278,14 @@ body {
 .wx-table tr.date-banner th { background: #061321; color: #38bdf8; }
 .wx-table td:first-child { text-align: left; font-weight: 700; background: var(--bg-surface); }
 
-/* TAB 6: LOCATION FIRE RISK MATRIX + RAWS MULTI-SELECT */
+/* TAB 6: LOCATION FIRE RISK MATRIX + CONTEXT CHART */
 .risk-top-grid {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 1.05fr 1.15fr;
   gap: 14px;
   align-items: stretch;
 }
-.risk-map-box { height: 295px; width: 100%; border-radius: 6px; border: 1px solid var(--border); }
+.risk-map-box { height: 340px; width: 100%; border-radius: 6px; border: 1px solid var(--border); }
 .risk-summary-panel {
   background: var(--bg-surface-alt);
   border: 1px solid var(--border);
@@ -284,11 +295,7 @@ body {
   flex-direction: column;
   justify-content: space-between;
 }
-.risk-raws-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+.risk-raws-pills { display: flex; flex-wrap: wrap; gap: 5px; }
 .raws-pill {
   display: inline-flex;
   align-items: center;
@@ -296,32 +303,30 @@ body {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 4px 10px;
-  font-size: 11.5px;
+  padding: 3px 9px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
-.raws-pill.active {
-  border-color: var(--accent-cyan);
-  background: rgba(2, 132, 199, 0.12);
-}
+.raws-pill.active { border-color: var(--accent-cyan); background: rgba(2, 132, 199, 0.12); }
 
 .risk-kpi-row {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-top: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
 }
 .r-kpi {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent-cyan);
   border-radius: 5px;
-  padding: 8px 10px;
+  padding: 6px 8px;
 }
-.r-lbl { display: block; font-size: 10px; font-weight: 800; color: var(--text-muted); }
-.r-kpi strong { display: block; font-size: 16px; color: var(--text-main); margin: 2px 0; }
-.r-kpi small { font-size: 11px; color: var(--text-muted); }
+.r-lbl { display: block; font-size: 9.5px; font-weight: 800; color: var(--text-muted); }
+.r-kpi strong { display: block; font-size: 15px; color: var(--text-main); margin: 2px 0; }
+.r-kpi small { font-size: 10px; color: var(--text-muted); }
+.risk-mini-chart-wrap { position: relative; height: 135px; width: 100%; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 5px; padding: 6px; }
 
 .env-matrix-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
 .env-matrix-table th, .env-matrix-table td { border: 1px solid var(--border); padding: 5px 8px; text-align: center; white-space: nowrap; }
