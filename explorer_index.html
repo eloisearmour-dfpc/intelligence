@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DFPC Fire Environment & Fuels Explorer</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="explorer.css" />
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header class="topbar no-print">
+    <div class="brand">
+      <img src="DFPC_logo.jpg" alt="DFPC Crest" onerror="this.style.display='none'" />
+      <div>
+        <div class="brand-title">DFPC FIRE ENVIRONMENT & FUELS EXPLORER</div>
+        <div class="brand-sub">Colorado Division of Fire Prevention & Control &bull; WFMS Intelligence Unit</div>
+      </div>
+    </div>
+    <div class="top-links">
+      <a href="index.html" class="pill-link active">CO Fuels & NFDRS Explorer</a>
+      <a href="brief_index.html" class="pill-link">Weekly Wx Brief ↗</a>
+      <button class="btn-gold" onclick="openReportModal()">Export Report PDF</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+
+    <!-- LEFT CONTROL RAIL: DFPC DISTRICT & RAWS SELECTOR -->
+    <aside class="sidebar no-print">
+      <div class="side-block">
+        <div class="side-step">01 &bull; AREA / DFPC DISTRICT</div>
+        <label class="field-label">DFPC Fire Management District</label>
+        <select id="districtSelect" onchange="handleDistrictChange()">
+          <option value="ALL">All Colorado (Statewide)</option>
+        </select>
+        <div class="hint-text" id="areaCoordsLabel">Click map, pick a district, or click an active NIFC perimeter.</div>
+      </div>
+
+      <div class="side-block">
+        <div class="side-step">02 &bull; NFDRS & CLIMATOLOGY</div>
+        <div class="two-mini">
+          <div>
+            <label class="field-label">Fuel Model</label>
+            <select id="fuelModelSelect">
+              <option value="Y" selected>Y (Timber)</option>
+              <option value="G">G (Short Grass)</option>
+              <option value="V">V (Grass-Shrub)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Ref. Period</label>
+            <select id="refPeriodSelect">
+              <option value="2005-2025" selected>2005–2025</option>
+              <option value="2010-2025">2010–2025</option>
+              <option value="2015-2025">2015–2025</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:8px;">
+          <label class="btn-outline-full">
+            Upload FEMS Historical CSV (Optional)
+            <input type="file" accept=".csv" hidden onchange="handleFemsCsvUpload(event)" />
+          </label>
+          <div class="hint-text" id="femsSourceStatus">Using live public FEMS/RMA RAWS feed + CO climatology baseline.</div>
+        </div>
+      </div>
+
+      <div class="side-block flex-grow">
+        <div class="side-step-row">
+          <span class="side-step">03 &bull; COLORADO RAWS (<span id="selectedRawsCount">0</span>/10)</span>
+          <button class="link-btn" onclick="clearRawsSelection()">Clear</button>
+        </div>
+        <div id="rawsList" class="raws-list">Loading Colorado RAWS stations...</div>
+      </div>
+
+      <button class="btn-run" onclick="runColoradoAnalysis()">RUN CO ANALYSIS ↗</button>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+
+      <!-- INCIDENT / AREA BANNER -->
+      <div class="incident-bar">
+        <div>
+          <div class="eyebrow">COLORADO FIRE ENVIRONMENT REPORT</div>
+          <h1 id="analysisTitle" contenteditable="true">Statewide / Selected Area Analysis</h1>
+          <div class="meta-line" id="analysisMeta">Select a DFPC District or RAWS group and click Run CO Analysis.</div>
+        </div>
+        <div class="no-print" style="display:flex; gap:8px;">
+          <button class="btn-sm" onclick="switchTab('mapTab')">Change Location on Map</button>
+        </div>
+      </div>
+
+      <!-- KPI STRIP -->
+      <section class="kpi-grid" id="mod-kpis">
+        <div class="kpi-card">
+          <div class="kpi-label">CURRENT ERC</div>
+          <div class="kpi-val" id="kpiErc">--</div>
+          <div class="kpi-sub" id="kpiErcSub">NFDRS Fuel Model Y</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">ERC PERCENTILE</div>
+          <div class="kpi-val" id="kpiErcPct">--%</div>
+          <div class="kpi-sub" id="kpiErcPctSub">Rank vs. reference period</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">BURNING INDEX (BI)</div>
+          <div class="kpi-val" id="kpiBi">--</div>
+          <div class="kpi-sub" id="kpiBiSub">Spread & flame length index</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">10-HR / 100-HR FM</div>
+          <div class="kpi-val" id="kpiFm">-- / --%</div>
+          <div class="kpi-sub" id="kpiFmSub">Dead fuel moisture</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">SFDI RATING</div>
+          <div class="kpi-val" id="kpiSfdi">--</div>
+          <div class="kpi-sub" id="kpiSfdiSub">ERC × BI combined percentile</div>
+        </div>
+      </section>
+
+      <!-- WORKSPACE TABS -->
+      <nav class="tab-bar no-print">
+        <button class="tab-btn active" data-tab="mapTab" onclick="switchTab('mapTab')">1. CO Map & Districts</button>
+        <button class="tab-btn" data-tab="overviewTab" onclick="switchTab('overviewTab')">2. ERC & BI Climatology</button>
+        <button class="tab-btn" data-tab="matrixTab" onclick="switchTab('matrixTab')">3. Daily Fire Matrix</button>
+        <button class="tab-btn" data-tab="percentilesTab" onclick="switchTab('percentilesTab')">4. Percentiles & Termination</button>
+        <button class="tab-btn" data-tab="briefTab" onclick="switchTab('briefTab')">5. Weekly Brief Wx & Outlooks</button>
+      </nav>
+
+      <!-- TAB 1: COLORADO MAP & DISTRICTS -->
+      <section id="mapTab" class="tab-pane active">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Colorado District, RAWS & Active Incident Map</h3>
+              <p>Click any point in Colorado to select nearby RAWS, or click an outlined NIFC fire perimeter.</p>
+            </div>
+            <div class="map-legend-inline">
+              <span><i style="background:#16a34a;"></i> ERC &lt;60%</span>
+              <span><i style="background:#2563eb;"></i> 60–79%</span>
+              <span><i style="background:#eab308;"></i> 80–89%</span>
+              <span><i style="background:#ea580c;"></i> 90–96%</span>
+              <span><i style="background:#C10F3A;"></i> ≥97%</span>
+            </div>
+          </div>
+          <div id="coExplorerMap" class="explorer-map"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: OVERVIEW & ERC/BI HISTORICAL CONTEXT -->
+      <section id="overviewTab" class="tab-pane">
+        <div class="two-col-overview" id="mod-charts">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>ERC & Burning Index in Historical Context</h3>
+                <p>Observed and 7-day forecast plotted against 50th, 90th, and 97th percentile thresholds.</p>
+              </div>
+              <div class="no-print controls-row">
+                <select id="metricToggle" onchange="renderClimatologyChart()">
+                  <option value="ERC" selected>Energy Release Component (ERC)</option>
+                  <option value="BI">Burning Index (BI)</option>
+                </select>
+                <select id="analogYearSelect" onchange="renderClimatologyChart()">
+                  <option value="NONE" selected>Analog Year: None</option>
+                  <option value="2020">Overlay 2020 (Extreme)</option>
+                  <option value="2018">Overlay 2018 (Dry)</option>
+                  <option value="2012">Overlay 2012 (Waldo/High Park)</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="ercHistoryChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>At a Glance — Selected Station Group</h3>
+                <p>Current NFDRS & atmospheric summary.</p>
+              </div>
+            </div>
+            <div id="atAGlanceBanner" class="callout-box">Run analysis to evaluate station group percentiles.</div>
+            <table class="summary-kv-table">
+              <tbody id="summaryKvBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DAILY FIRE ENVIRONMENT MATRIX -->
+      <section id="matrixTab" class="tab-pane">
+        <div class="card" id="mod-matrix">
+          <div class="card-header">
+            <div>
+              <h3>Daily Fire Environment Matrix (Observed + 7-Day Forecast)</h3>
+              <p>Scroll horizontally to compare NFDRS percentiles, fuel moisture, weather, VPD, and Surface HDWI.</p>
+            </div>
+            <button class="btn-sm no-print" onclick="exportSingleSection('mod-matrix')">Download Matrix PDF</button>
+          </div>
+          <div class="table-scroll">
+            <table class="env-matrix-table" id="dailyEnvMatrixTable"></table>
+          </div>
+          <div class="legend-footnote">Color scale: Green = Low danger / moist fuels &bull; Yellow/Amber = Moderate–High &bull; Red = Critical (&ge;90th percentile / low RH / high gusts).</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PERCENTILES & SEASONAL TERMINATION -->
+      <section id="percentilesTab" class="tab-pane">
+        <div class="two-col-equal" id="mod-percentiles">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>NFDRS Modeling Percentiles (Selected Group)</h3>
+                <p>Climatological thresholds across reference period.</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table" id="percentilesTable"></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Seasonal Termination Probability (ERC &lt; 80th %ile)</h3>
+                <p>Historical cumulative probability of season-ending fuel moisture recovery.</p>
+              </div>
+            </div>
+            <div class="chart-wrap" style="height:260px;">
+              <canvas id="terminationChart"></canvas>
+            </div>
+            <table class="data-table" style="margin-top:10px;" id="terminationTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: WEEKLY BRIEF WEATHER & OUTLOOKS (ALL EXISTING BRIEF ITEMS) -->
+      <section id="briefTab" class="tab-pane">
+        <div class="card" id="mod-nws">
+          <div class="card-header">
+            <div>
+              <h3>NWS Fire Weather Discussions (BOU, PUB, GJT, GLD)</h3>
+              <p>Narrative fire weather outlooks across all four Colorado forecast offices.</p>
+            </div>
+            <button class="btn-sm no-print" onclick="loadAllAFDs()">Refresh NWS</button>
+          </div>
+          <div class="afd-grid">
+            <div class="afd-card"><div class="afd-title">NE & North Central CO (BOU)</div><div class="afd-body" id="afd-BOU">Loading...</div></div>
+            <div class="afd-card"><div class="afd-title">South Central & SE CO (PUB)</div><div class="afd-body" id="afd-PUB">Loading...</div></div>
+            <div class="afd-card"><div class="afd-title">Western Colorado (GJT)</div><div class="afd-body" id="afd-GJT">Loading...</div></div>
+            <div class="afd-card"><div class="afd-title">Far Eastern Plains (GLD)</div><div class="afd-body" id="afd-GLD">Loading...</div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-header">
+            <div>
+              <h3>4-Corner Colorado HDWI & Regional Outlooks (USDM, RMACC, WPC)</h3>
+              <p>Live ensemble and synoptic weather graphics from your Weekly Brief.</p>
+            </div>
+          </div>
+          <div class="four-img-grid">
+            <div><div class="mini-lbl">NW CO HDWI (40.0°N, 108.0°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-108.0.png" alt="HDWI NW" /></div>
+            <div><div class="mini-lbl">NE CO HDWI (40.0°N, 104.0°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_40.0_-104.0.png" alt="HDWI NE" /></div>
+            <div><div class="mini-lbl">SW CO HDWI (38.0°N, 108.0°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_38.0_-108.0.png" alt="HDWI SW" /></div>
+            <div><div class="mini-lbl">SE CO HDWI (37.5°N, 103.5°W)</div><img src="https://hdwindex.fs2c.usda.gov/HDW_GEFSplots/HDW_GEFS_37.5_-103.5.png" alt="HDWI SE" /></div>
+          </div>
+          <div class="four-img-grid" style="margin-top:10px;">
+            <div><div class="mini-lbl">Colorado Drought Monitor</div><img src="https://droughtmonitor.unl.edu/data/png/current/current_co_trd.png" alt="USDM CO" /></div>
+            <div><div class="mini-lbl">RMACC Day 1 Outlook</div><img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay1.png" alt="RMACC Day 1" /></div>
+            <div><div class="mini-lbl">WPC Day 1 Surface Fronts</div><img src="https://www.wpc.ncep.noaa.gov/noaa/noaad1.gif" alt="WPC Day 1" /></div>
+            <div><div class="mini-lbl">WPC Day 2 Surface Fronts</div><img src="https://www.wpc.ncep.noaa.gov/noaa/noaad2.gif" alt="WPC Day 2" /></div>
+          </div>
+        </div>
+
+        <div class="card" id="mod-wxmatrices" style="margin-top:14px;">
+          <div class="card-header">
+            <div>
+              <h3>Selected Colorado 6-Day NWS Weather Matrices</h3>
+              <p>Akron, Meeker, Pueblo, and Durango 6-day gridded forecasts.</p>
+            </div>
+          </div>
+          <div class="matrices-grid" id="matricesGrid"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODULAR REPORT EXPORT MODAL -->
+  <div id="reportModal" class="modal-overlay no-print" onclick="if(event.target===this) closeReportModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Modular PDF Report Builder</h3>
+        <button class="btn-sm" onclick="closeReportModal()">Close ✕</button>
+      </div>
+      <p style="font-size:12px; color:#475569; margin:0 0 10px;">Select which Colorado Fire Environment modules to include in the printable PDF report:</p>
+      <div class="checklist">
+        <label><input type="checkbox" id="chkRepKpis" checked> Executive KPI Summary & Station Group Metadata</label>
+        <label><input type="checkbox" id="chkRepCharts" checked> ERC / Burning Index Historical Context Chart</label>
+        <label><input type="checkbox" id="chkRepMatrix" checked> Daily Fire Environment Matrix (NFDRS + Weather + VPD/HDWI)</label>
+        <label><input type="checkbox" id="chkRepPct" checked> NFDRS Modeling Percentiles & Seasonal Termination</label>
+        <label><input type="checkbox" id="chkRepNws"> NWS Fire Weather Discussions (BOU, PUB, GJT, GLD)</label>
+        <label><input type="checkbox" id="chkRepWxMat"> 4-City 6-Day NWS Weather Matrices</label>
+      </div>
+      <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-sm" onclick="closeReportModal()">Cancel</button>
+        <button class="btn-gold" onclick="generateModularPdf()">Print / Save PDF Report</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="explorer.js"></script>
+</body>
+</html>
