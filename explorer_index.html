@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -24,33 +24,37 @@
         <label>RMA PL <select id="plRm"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
         <label>NAT PL <select id="plNat"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
       </div>
-      <button class="btn-theme" id="themeToggleBtn" onclick="toggleTheme()" title="Switch Day / Night Theme">☀️ Day</button>
+      <button class="btn-theme" id="themeToggleBtn" onclick="toggleTheme()">Dark Theme</button>
       <button class="btn-gold" onclick="openReportModal()">Export PDF</button>
     </div>
   </header>
 
   <main class="portal-container">
 
-    <!-- BRIEF HEADER BANNER -->
+    <!-- BRIEF HEADER BANNER WITH DFPC LOGO -->
     <div class="incident-bar">
-      <div>
-        <div class="eyebrow">COLORADO DEPARTMENT OF PUBLIC SAFETY &bull; DFPC-WFMS</div>
-        <h1 id="analysisTitle" contenteditable="true">DFPC Fire Environment & Weather Brief</h1>
-        <div class="meta-line" id="briefDateRange"></div>
+      <div class="header-brand-row">
+        <img src="DFPC_logo.jpg" alt="DFPC Crest" class="banner-crest" onerror="this.style.display='none'" />
+        <div>
+          <div class="eyebrow">COLORADO DEPARTMENT OF PUBLIC SAFETY &bull; DFPC-WFMS</div>
+          <h1 id="analysisTitle" contenteditable="true">DFPC Fire Environment & Weather Brief</h1>
+          <div class="meta-line" id="briefDateRange"></div>
+        </div>
       </div>
       <div class="no-print">
         <span class="badge-pill" id="advisoryBadge" onclick="toggleAdvisoryMode()">STANDARD WEEKLY OUTLOOK</span>
       </div>
     </div>
 
-    <!-- 6 CLEAN, PURPOSE-BUILT TABS -->
+    <!-- 7 CLEAN, PURPOSE-BUILT TABS -->
     <nav class="tab-bar no-print">
       <button class="tab-btn active" data-tab="tabOverview" onclick="switchTab('tabOverview')">1. NWS Discussions & Alerts</button>
       <button class="tab-btn" data-tab="tabErc" onclick="switchTab('tabErc')">2. ERC & Fuels (FEMS)</button>
       <button class="tab-btn" data-tab="tabMoisture" onclick="switchTab('tabMoisture')">3. Drought, SWE & VPD</button>
       <button class="tab-btn" data-tab="tabOutlooks" onclick="switchTab('tabOutlooks')">4. Outlooks, HDWI & Fronts</button>
       <button class="tab-btn" data-tab="tabMatrices" onclick="switchTab('tabMatrices')">5. 6-Day Wx Matrices</button>
-      <button class="tab-btn" data-tab="tabHistory" onclick="switchTab('tabHistory')">6. Fire History (1992–2024)</button>
+      <button class="tab-btn" data-tab="tabRiskMatrix" onclick="switchTab('tabRiskMatrix')">6. Location Fire Risk Matrix</button>
+      <button class="tab-btn" data-tab="tabHistory" onclick="switchTab('tabHistory')">7. Fire History (1992–2024)</button>
     </nav>
 
     <!-- =========================================================
@@ -77,7 +81,7 @@
         <div class="card-header">
           <div>
             <h3>Active NWS Watches, Warnings & DFPC Fire Management Districts</h3>
-            <p>Live Colorado Red Flag Warnings, Fire Weather Watches, and High Wind Advisories.</p>
+            <p>Live Colorado Red Flag Warnings, Fire Weather Watches, High Wind Advisories, and active WFIGS YTD perimeters.</p>
           </div>
           <div class="no-print" style="display:flex; gap:8px;">
             <a href="https://www.weather.gov/crh/ghwo?sid=bou" target="_blank" class="btn-sm" style="text-decoration:none;">NWS CO Hazards ↗</a>
@@ -147,70 +151,70 @@
     </section>
 
     <!-- =========================================================
-         TAB 3: DROUGHT, SNOW WATER EQUIVALENT (SWE) & VPD (UNIFORM 3-BOX)
+         TAB 3: DROUGHT, SWE & VPD (FULL-WIDTH STACKED ONE ABOVE OTHER)
          ========================================================= -->
     <section id="tabMoisture" class="tab-pane">
-      <div class="uniform-three-grid" id="mod-moisture">
-        <!-- BOX 1: DROUGHT -->
-        <div class="card uniform-card">
+      <div id="mod-moisture">
+        <!-- 1. COLORADO U.S. DROUGHT MONITOR -->
+        <div class="card" style="margin-bottom:14px;">
           <div class="card-header">
             <div>
-              <h3>U.S. Drought Monitor</h3>
-              <p>Weekly D0–D4 drought status.</p>
+              <h3>1. Colorado U.S. Drought Monitor</h3>
+              <p>Weekly D0–D4 drought classification and basin percentage table (click map to open full USDM).</p>
             </div>
-            <a href="https://droughtmonitor.unl.edu/CurrentMap/StateDroughtMonitor.aspx?CO" target="_blank" class="btn-sm no-print" style="text-decoration:none;">USDM ↗</a>
+            <a href="https://droughtmonitor.unl.edu/CurrentMap/StateDroughtMonitor.aspx?CO" target="_blank" class="btn-sm no-print" style="text-decoration:none;">Open USDM ↗</a>
           </div>
-          <div class="uniform-body">
+          <div style="max-width:860px; margin:0 auto;">
             <a href="https://droughtmonitor.unl.edu/CurrentMap/StateDroughtMonitor.aspx?CO" target="_blank">
-              <img src="https://droughtmonitor.unl.edu/data/png/current/current_co_trd.png" alt="Colorado Drought Monitor" />
+              <img src="https://droughtmonitor.unl.edu/data/png/current/current_co_trd.png" alt="Colorado Drought Monitor" class="clickable-img" />
             </a>
           </div>
         </div>
 
-        <!-- BOX 2: SWE -->
-        <div class="card uniform-card">
+        <!-- 2. SNOW WATER EQUIVALENT (SWE) -->
+        <div class="card" style="margin-bottom:14px;">
           <div class="card-header">
             <div>
-              <h3>Snow Water Equivalent</h3>
-              <p>% NRCS 1991–2020 Basin Avg.</p>
+              <h3>2. Snow Water Equivalent (% NRCS 1991–2020 Average)</h3>
+              <p>Colorado HUC6 basin snowpack percentage and daily SNOTEL report.</p>
             </div>
-            <div class="no-print" style="display:flex; gap:5px;">
-              <a href="https://wcc.sc.egov.usda.gov/reports/UpdateReport.html?report=Colorado&format=SNOTEL+Snowpack+Update+Report" target="_blank" class="btn-sm" style="text-decoration:none;">Table ↗</a>
-              <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm" style="text-decoration:none;">iMap ↗</a>
+            <div class="no-print" style="display:flex; gap:6px;">
+              <a href="https://wcc.sc.egov.usda.gov/reports/UpdateReport.html?report=Colorado&format=SNOTEL+Snowpack+Update+Report" target="_blank" class="btn-sm" style="text-decoration:none;">CO SNOTEL Table ↗</a>
+              <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm" style="text-decoration:none;">Full NRCS iMap ↗</a>
             </div>
           </div>
-          <div class="uniform-body">
-            <iframe
-              src="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=false&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.98&lon=-105.55&zoom=6.1"
-              loading="lazy"
-              title="NRCS Colorado SWE">
-            </iframe>
-          </div>
+          <iframe
+            class="co-iframe"
+            style="height:520px;"
+            src="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=false&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.98&lon=-105.55&zoom=6.6"
+            loading="lazy"
+            title="NRCS Colorado SWE">
+          </iframe>
         </div>
 
-        <!-- BOX 3: VPD -->
-        <div class="card uniform-card">
+        <!-- 3. VAPOR PRESSURE DEFICIT (VPD) -->
+        <div class="card">
           <div class="card-header">
             <div>
-              <h3>Vapor Pressure Deficit</h3>
-              <p>1–7 Day Mean VPD (kPa).</p>
+              <h3>3. Vapor Pressure Deficit (1–7 Day VPD Forecast)</h3>
+              <p>Interactive Climate Mapper (select Mean VPD, 1–7 Day Forecast) or paste a static snapshot with Ctrl+V.</p>
             </div>
-            <div class="no-print" style="display:flex; gap:5px;">
-              <button class="btn-sm" onclick="toggleEmbedOverride('vpd')">Snip</button>
-              <a href="https://climatetoolbox.org/tool/Climate-Mapper" target="_blank" class="btn-sm" style="text-decoration:none;">Mapper ↗</a>
+            <div class="no-print" style="display:flex; gap:6px;">
+              <button class="btn-sm" onclick="toggleEmbedOverride('vpd')">Paste Snapshot (Ctrl+V)</button>
+              <a href="https://climatetoolbox.org/tool/Climate-Mapper" target="_blank" class="btn-sm" style="text-decoration:none;">Open Climate Mapper ↗</a>
             </div>
           </div>
-          <div class="uniform-body">
-            <iframe
-              id="vpdIframe"
-              src="https://climatetoolbox.org/tool/Climate-Mapper"
-              loading="lazy"
-              title="Climate Mapper VPD">
-            </iframe>
-            <div id="vpdPasteBox" class="drop-target" style="display:none; height:100%;" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-              <span>Press Ctrl+V (or click) to paste VPD map &bull; <u onclick="event.stopPropagation(); toggleEmbedOverride('vpd')">Live Tool</u></span>
-              <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-            </div>
+          <iframe
+            id="vpdIframe"
+            class="co-iframe"
+            style="height:540px;"
+            src="https://climatetoolbox.org/tool/Climate-Mapper"
+            loading="lazy"
+            title="Climate Mapper VPD">
+          </iframe>
+          <div id="vpdPasteBox" class="drop-target" style="display:none; height:500px;" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Press Ctrl+V (or click) to paste static VPD map &bull; <u onclick="event.stopPropagation(); toggleEmbedOverride('vpd')">Back to Live Tool</u></span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
           </div>
         </div>
       </div>
@@ -327,14 +331,14 @@
     </section>
 
     <!-- =========================================================
-         TAB 5: 6-DAY NWS MATRICES (ENHANCED MAP + 55 TOWNS)
+         TAB 5: 6-DAY NWS MATRICES (4-LOCATION COMPARATOR)
          ========================================================= -->
     <section id="tabMatrices" class="tab-pane">
       <div class="card" id="mod-wxmatrices">
         <div class="card-header">
           <div>
             <h3>Selected Colorado 6-Day NWS Fire Weather Matrices</h3>
-            <p>Pick from 55 Colorado towns or click anywhere on the Colorado County & DFPC District map to assign a slot.</p>
+            <p>Pick from 55 Colorado towns or click anywhere on the Colorado map to assign a slot.</p>
           </div>
           <div class="no-print" style="display:flex; gap:6px; align-items:center;">
             <span style="font-size:11.5px; color:var(--text-muted);">Map click updates:</span>
@@ -350,7 +354,7 @@
         <div class="matrix-picker-layout">
           <div class="picker-col">
             <div id="matrixPickerMap" class="picker-map"></div>
-            <div class="picker-caption">Gold markers show active matrix locations (hover for slot & town). Click anywhere in CO to update the selected slot.</div>
+            <div class="picker-caption">Gold markers show active matrix locations. Click anywhere in CO to update the selected slot.</div>
           </div>
           <div class="matrices-grid" id="matricesGrid"></div>
         </div>
@@ -358,7 +362,48 @@
     </section>
 
     <!-- =========================================================
-         TAB 6: THIS WEEK IN COLORADO FIRE HISTORY (WFIGS INTEGRATED)
+         TAB 6: LOCATION FIRE RISK MATRIX (ERC, BI, FM, VPD, HDWI, VENT)
+         ========================================================= -->
+    <section id="tabRiskMatrix" class="tab-pane">
+      <div class="card" id="mod-riskmatrix">
+        <div class="card-header">
+          <div>
+            <h3>Point-Specific Colorado Fire Environment & Risk Matrix</h3>
+            <p>Click any point on the Colorado map (or choose a town) to inspect nearest RAWS NFDRS indices + 7-day NWS VPD, HDWI & Smoke Ventilation.</p>
+          </div>
+          <div class="no-print" style="display:flex; gap:6px; align-items:center;">
+            <select id="riskTownSelect" class="mini-select" onchange="selectRiskTown()">
+              <option value="">Jump to Colorado Town...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="risk-top-grid">
+          <div id="riskPickerMap" class="risk-map-box"></div>
+          <div class="risk-summary-panel">
+            <div class="mini-lbl" id="riskLocationHeading">Selected Point: Front Range / Central CO (39.37°N, -104.86°W)</div>
+            <div class="risk-kpi-row">
+              <div class="r-kpi"><span class="r-lbl">NEAREST RAWS</span><strong id="rkRawsName">Rampart Range</strong><small id="rkRawsDist">28 km away</small></div>
+              <div class="r-kpi"><span class="r-lbl">OBSERVED ERC</span><strong id="rkErc">22</strong><small id="rkErcPct">39th %ile</small></div>
+              <div class="r-kpi"><span class="r-lbl">BURNING INDEX</span><strong id="rkBi">15</strong><small>NFDRS BI</small></div>
+              <div class="r-kpi"><span class="r-lbl">10-HR / 100-HR FM</span><strong id="rkFm">15.4% / 17.2%</strong><small>Dead fuels</small></div>
+            </div>
+            <div class="risk-note">
+              <strong>Operational Guidance:</strong> Daily VPD (kPa) and Surface HDWI are computed directly from the NWS hourly forecast grid at your clicked coordinates. Ventilation Rate flags days below Colorado's <strong>40,000 kt-ft</strong> CDPHE smoke dispersion floor.
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll" style="margin-top:14px;">
+          <table class="env-matrix-table" id="pointRiskMatrixTable">
+            <tbody><tr><td>Loading point risk matrix...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 7: THIS WEEK IN COLORADO FIRE HISTORY (WFIGS INTEGRATED)
          ========================================================= -->
     <section id="tabHistory" class="tab-pane">
       <div class="card" id="mod-history">
@@ -421,7 +466,8 @@
         <label><input type="checkbox" id="chkRepMoist" checked> Tab 3: Drought, SWE & VPD</label>
         <label><input type="checkbox" id="chkRepOutlooks" checked> Tab 4: Outlooks, HDWI & Surface Fronts</label>
         <label><input type="checkbox" id="chkRepMatrices" checked> Tab 5: 6-Day NWS Weather Matrices</label>
-        <label><input type="checkbox" id="chkRepHist"> Tab 6: This Week in Colorado Fire History</label>
+        <label><input type="checkbox" id="chkRepRisk"> Tab 6: Location Fire Risk Matrix</label>
+        <label><input type="checkbox" id="chkRepHist"> Tab 7: This Week in Colorado Fire History</label>
       </div>
       <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn-sm" onclick="closeReportModal()">Cancel</button>
