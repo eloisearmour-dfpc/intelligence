@@ -256,7 +256,7 @@ body {
   padding: 0 10px;
 }
 
-/* PRINT / PDF STYLESHEET (NO BLANK PAGE 1) */
+/* PRINT / PDF STYLESHEET */
 @media print {
   body { background: #fff; font-size: 10px; }
   .no-print { display: none !important; }
