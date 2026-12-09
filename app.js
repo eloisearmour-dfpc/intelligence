@@ -3,7 +3,6 @@ const NWS_HEADERS = {
   "User-Agent": "DFPC_WFMS_Automation/1.0 (emy.keeling@state.co.us)"
 };
 
-// Matches your Matrix_Targets sheet defaults first, followed by frequent presets
 const CITY_PRESETS = [
   { name: "Akron, CO", lat: 40.1605, lon: -103.2144 },
   { name: "Meeker, CO", lat: 40.0375, lon: -107.9131 },
@@ -19,14 +18,15 @@ const CITY_PRESETS = [
   { name: "Steamboat Springs, CO", lat: 40.4850, lon: -106.8317 }
 ];
 
-const DEFAULT_SLOTS = [0, 1, 2, 3]; // Akron, Meeker, Pueblo, Durango
+const DEFAULT_SLOTS = [0, 1, 2, 3];
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 let fireCatalog = [];
-let alertsMap, districtsLayer, alertsLayer, spcMap, modalMap;
+let alertsMap, districtsLayer, alertsLayer, spcMap, ercMap, modalMap;
 
 document.addEventListener("DOMContentLoaded", () => {
   initHeaderDates();
   initAlertsMap();
+  initErcColoradoMap();
   initSpcColoradoMap();
   loadAllAFDs();
   initWeatherMatrices();
@@ -91,7 +91,6 @@ function extractCleanNwsDiscussion(rawText) {
     body = rawText.substring(timeMatch.index + timeMatch[0].length);
   }
 
-  // Cut cleanly before zone headers, &&, $$, or NWS standard boilerplate lines
   const stopMatch = body.match(/(?:&&|\$\$|[A-Z]{2}Z\d{3}-|\.\.\.THUNDERSTORMS IMPLY|THUNDERSTORMS IMPLY STRONG|\.\.\.ALL SURFACE WINDS|\.\.\.THE SMOKE DATA)/i);
   if (stopMatch) {
     body = body.substring(0, stopMatch.index);
@@ -209,7 +208,64 @@ async function loadActiveNwsAlerts() {
   }
 }
 
-// 8. SPC FIRE WEATHER OUTLOOK CLIPPED TO COLORADO
+// 6. COLORADO ERC MAP (PUBLIC NIFC / RMA PSA & STATION PERCENTILES)
+async function initErcColoradoMap() {
+  ercMap = L.map("ercCoMap").fitBounds(CO_BOUNDS);
+  addEsriTopoBasemap(ercMap);
+
+  const statusEl = document.getElementById("ercCoStatus");
+  try {
+    const psaUrl = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/PSA_ERC_and_BI_Percentiles_and_Trends/FeatureServer/0/query?where=GACC%3D'RMA'&outFields=*&f=geojson";
+    const stnUrl = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/NFDRS_ERC_and_BI_Percentiles_and_Trends/FeatureServer/0/query?where=STATE%3D'CO'&outFields=*&f=geojson";
+
+    const [psaRes, stnRes] = await Promise.all([fetch(psaUrl), fetch(stnUrl)]);
+    let loadedAny = false;
+
+    if (psaRes.ok) {
+      const psaGeo = await psaRes.json();
+      if (psaGeo.features?.length) {
+        loadedAny = true;
+        L.geoJSON(psaGeo, {
+          style: (feat) => {
+            const p = feat.properties?.ERC_PCTL || feat.properties?.ERC_Percentile || 0;
+            const col = p >= 97 ? "#C10F3A" : p >= 90 ? "#ea580c" : p >= 80 ? "#D0A12B" : p >= 60 ? "#2563eb" : "#16a34a";
+            return { color: "#334155", weight: 1, fillColor: col, fillOpacity: 0.3 };
+          },
+          onEachFeature: (feat, lyr) => {
+            const pr = feat.properties;
+            lyr.bindPopup(`<strong>PSA: ${pr.PSA_NAME || pr.PSA || ""}</strong><br>Avg ERC Percentile: ${pr.ERC_PCTL ?? pr.ERC_Percentile ?? "N/A"}%`);
+          }
+        }).addTo(ercMap);
+      }
+    }
+
+    if (stnRes.ok) {
+      const stnGeo = await stnRes.json();
+      if (stnGeo.features?.length) {
+        loadedAny = true;
+        L.geoJSON(stnGeo, {
+          pointToLayer: (feat, latlng) => {
+            const p = feat.properties?.ERC_PCTL || feat.properties?.ERC_Percentile || 0;
+            const col = p >= 97 ? "#C10F3A" : p >= 90 ? "#ea580c" : p >= 80 ? "#eab308" : p >= 60 ? "#2563eb" : "#16a34a";
+            return L.circleMarker(latlng, { radius: 6, fillColor: col, color: "#111", weight: 1, fillOpacity: 0.9 });
+          },
+          onEachFeature: (feat, lyr) => {
+            const pr = feat.properties;
+            lyr.bindPopup(`<strong>RAWS: ${pr.STA_NM || pr.StationName || ""}</strong><br>ERC Percentile: ${pr.ERC_PCTL ?? pr.ERC_Percentile ?? "N/A"}%`);
+          }
+        }).addTo(ercMap);
+      }
+    }
+
+    statusEl.textContent = loadedAny
+      ? "Live NIFC/RMA ERC percentiles loaded (Green 0–60%, Blue 60–79%, Yellow 80–90%, Orange 90–97%, Red >97%)."
+      : "Public ERC feed returned no features (or requires FEMS login)—use CO-DFPC FEMS Map ↗ on right.";
+  } catch (e) {
+    statusEl.textContent = "Public ERC feed unavailable—use CO-DFPC FEMS Map ↗ on right to paste snapshot.";
+  }
+}
+
+// 8. SPC FIRE WEATHER & DRY THUNDERSTORM OUTLOOK CLIPPED TO COLORADO
 async function initSpcColoradoMap() {
   spcMap = L.map("spcCoMap", { zoomControl: true }).fitBounds(CO_BOUNDS);
   addEsriTopoBasemap(spcMap);
@@ -223,41 +279,41 @@ async function initSpcColoradoMap() {
 
   const summaryEl = document.getElementById("spcCoSummary");
   try {
-    const [d1Res, d2Res] = await Promise.all([
+    const [d1Wind, d2Wind, d1DryT, d2DryT] = await Promise.all([
       fetch("https://www.spc.noaa.gov/products/fire_wx/day1fireotlk_cat.lyr.geojson"),
-      fetch("https://www.spc.noaa.gov/products/fire_wx/day2fireotlk_cat.lyr.geojson")
+      fetch("https://www.spc.noaa.gov/products/fire_wx/day2fireotlk_cat.lyr.geojson"),
+      fetch("https://www.spc.noaa.gov/products/fire_wx/day1fireotlk_dryt.lyr.geojson"),
+      fetch("https://www.spc.noaa.gov/products/fire_wx/day2fireotlk_dryt.lyr.geojson")
     ]);
-    const d1 = d1Res.ok ? await d1Res.json() : { features: [] };
-    const d2 = d2Res.ok ? await d2Res.json() : { features: [] };
+
+    const fcList = [
+      { res: d1Wind, label: "Day 1 Wind/RH", isStorm: false, dash: null },
+      { res: d2Wind, label: "Day 2 Wind/RH", isStorm: false, dash: "5,4" },
+      { res: d1DryT, label: "Day 1 Dry T-Storm", isStorm: true, dash: null },
+      { res: d2DryT, label: "Day 2 Dry T-Storm", isStorm: true, dash: "5,4" }
+    ];
 
     const coHits = [];
-    const renderSpcLayer = (fc, dayLabel, dash) => {
+    for (const item of fcList) {
+      if (!item.res.ok) continue;
+      const fc = await item.res.json();
       L.geoJSON(fc, {
         filter: (feat) => intersectsColorado(feat.geometry),
         style: (feat) => {
-          const lbl = feat.properties?.LABEL2 || feat.properties?.LABEL || "Elevated";
-          coHits.push(`${dayLabel}: ${lbl}`);
-          const isCrit = lbl.toLowerCase().includes("crit") || lbl.toLowerCase().includes("ext");
-          return {
-            color: isCrit ? "#C10F3A" : "#D0A12B",
-            fillColor: isCrit ? "#C10F3A" : "#D0A12B",
-            weight: 2,
-            dashArray: dash,
-            fillOpacity: 0.35
-          };
+          const lbl = feat.properties?.LABEL2 || feat.properties?.LABEL || "Risk";
+          coHits.push(`${item.label}: ${lbl}`);
+          const color = item.isStorm ? "#7e22ce" : (lbl.toLowerCase().includes("crit") || lbl.toLowerCase().includes("ext") ? "#C10F3A" : "#D0A12B");
+          return { color, fillColor: color, weight: 2, dashArray: item.dash, fillOpacity: 0.35 };
         },
         onEachFeature: (feat, lyr) => {
-          lyr.bindPopup(`<strong>SPC ${dayLabel} Fire Wx:</strong> ${feat.properties?.LABEL2 || feat.properties?.LABEL}`);
+          lyr.bindPopup(`<strong>SPC ${item.label}:</strong> ${feat.properties?.LABEL2 || feat.properties?.LABEL}`);
         }
       }).addTo(spcMap);
-    };
-
-    renderSpcLayer(d1, "Day 1", null);
-    renderSpcLayer(d2, "Day 2", "5,4");
+    }
 
     summaryEl.textContent = coHits.length
       ? `SPC CO Highlights: ${[...new Set(coHits)].join(" | ")}`
-      : "No Elevated, Critical, or Extreme risk areas delineated inside Colorado (Day 1–2).";
+      : "No Wind/RH or Dry Thunderstorm risk areas delineated inside Colorado (Day 1–2).";
   } catch (e) {
     summaryEl.textContent = "Unable to load live SPC GeoJSON layers (" + e.message + ").";
   }
@@ -309,7 +365,7 @@ function renderImageIntoSlot(file, container) {
   reader.readAsDataURL(file);
 }
 
-// 11. 4-LOCATION 6-DAY WEATHER MATRICES
+// 12. 4-LOCATION 6-DAY WEATHER MATRICES
 function initWeatherMatrices() {
   const grid = document.getElementById("matricesGrid");
   grid.innerHTML = "";
@@ -492,7 +548,7 @@ function renderAppsScriptMatrix(container, locName, days) {
   `;
 }
 
-// 12. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY
+// 13. OPTIONAL & INTERACTIVE THIS WEEK IN COLORADO FIRE HISTORY
 function toggleHistorySection() {
   const checked = document.getElementById("chkIncludeHistory").checked;
   const sec = document.getElementById("historySection");
