@@ -87,7 +87,7 @@
     </section>
 
     <!-- 2. ACTIVE WATCHES/WARNINGS & DFPC DISTRICTS MAP -->
-    <section class="brief-section page-break">
+    <section class="brief-section">
       <div class="section-header">
         <h2>2. Active NWS Watches/Warnings & DFPC Fire Management Districts</h2>
         <div class="no-print controls-inline">
@@ -105,7 +105,7 @@
     </section>
 
     <!-- 3. HDWI (4 COLORADO CORNERS — AUTO-LOADED) -->
-    <section class="brief-section page-break">
+    <section class="brief-section">
       <div class="section-header">
         <h2>3. Hot-Dry-Windy Index (HDWI) — GEFS 7-Day Ensemble</h2>
         <a href="https://hdwindex.fs2c.usda.gov/" target="_blank" class="btn-sm no-print">HDWI Portal ↗</a>
@@ -131,7 +131,7 @@
     </section>
 
     <!-- 4 & 5. VAPOR PRESSURE DEFICIT (VPD) & COLORADO DROUGHT MONITOR -->
-    <section class="brief-section page-break">
+    <section class="brief-section">
       <div class="two-col-equal">
         <div>
           <div class="section-header">
@@ -157,31 +157,32 @@
       </div>
     </section>
 
-    <!-- 6. ENERGY RELEASE COMPONENT (ERC) — COLORADO -->
+    <!-- 6. ENERGY RELEASE COMPONENT (ERC) — SINGLE CO-DFPC FEMS WEBMAP FRAME -->
     <section class="brief-section">
       <div class="section-header">
-        <h2>6. Energy Release Component (ERC) & Fuels — Colorado</h2>
-        <a href="https://co-dfpc.maps.arcgis.com/apps/mapviewer/index.html?webmap=40f093bc5cba45cda4239742b720cd43" target="_blank" class="btn-sm no-print">CO-DFPC FEMS Map ↗</a>
-      </div>
-      <div class="two-col-equal">
-        <div>
-          <div class="slot-label">Live Public PSA / Station ERC Percentiles (NIFC / RMA)</div>
-          <div id="ercCoMap" class="leaflet-box" style="height:260px;"></div>
-          <div id="ercCoStatus" class="section-note" style="margin-top:4px;">Querying public RMA/NIFC ERC service...</div>
+        <h2>6. Energy Release Component (ERC) & Fuels — CO-DFPC FEMS</h2>
+        <div class="no-print controls-inline">
+          <button class="btn-sm" onclick="toggleEmbedOverride('erc')">Paste Print Snapshot (Ctrl+V)</button>
+          <a href="https://co-dfpc.maps.arcgis.com/apps/mapviewer/index.html?webmap=40f093bc5cba45cda4239742b720cd43" target="_blank" class="btn-sm">Open Full Tab ↗</a>
         </div>
-        <div>
-          <div class="slot-label">CO-DFPC FEMS ERC & Fuel Moisture Snapshot (Optional Override)</div>
-          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Open CO-DFPC FEMS Map ↗ (AGOL login) & paste (Ctrl+V) custom ERC / 100-hr / 1000-hr view</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+      </div>
+      <div class="single-co-frame" id="ercFrameWrap">
+        <iframe
+          id="ercIframe"
+          src="https://co-dfpc.maps.arcgis.com/apps/mapviewer/index.html?webmap=40f093bc5cba45cda4239742b720cd43"
+          loading="lazy"
+          title="CO-DFPC ERC FEMS Map">
+        </iframe>
+        <div id="ercPasteBox" class="drop-target tall" style="display:none; min-height:500px;" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+          <span>Press Ctrl+V (or click) to paste a static CO-DFPC FEMS snapshot for crisp PDF export &bull; <u onclick="event.stopPropagation(); toggleEmbedOverride('erc')">Switch back to Live Map</u></span>
+          <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
         </div>
       </div>
       <div class="analyst-note" contenteditable="true">ERC & Fuels Summary: Highlight RAWS stations/PSAs exceeding 80th–97th percentile ERC and 100/1000-hr fuel moisture trends...</div>
     </section>
 
     <!-- 7. SEVERE FIRE DANGER INDEX (SFDI — 2 PEAK DAYS) -->
-    <section class="brief-section page-break">
+    <section class="brief-section">
       <div class="section-header">
         <h2>7. Severe Fire Danger Index (SFDI — Peak Days This Week)</h2>
         <a href="https://wildfiresafe.fs.usda.gov/" target="_blank" class="btn-sm no-print">WildfireSAFE Portal ↗</a>
@@ -206,7 +207,7 @@
     </section>
 
     <!-- 8 & 9. COLORADO SPC OUTLOOK (WIND/RH + DRY T-STORMS) & RMACC OUTLOOKS -->
-    <section class="brief-section page-break">
+    <section class="brief-section">
       <div class="section-header">
         <h2>8–9. Colorado SPC Outlook (Fire Wx & Dry T-Storms) & RMACC Predictive Services</h2>
         <div class="no-print controls-inline">
@@ -217,7 +218,7 @@
       <div class="two-col-equal" style="margin-bottom:10px;">
         <div>
           <div class="slot-label">SPC Day 1–2 Wind/RH & Dry Thunderstorms (Clipped to Colorado)</div>
-          <div id="spcCoMap" class="leaflet-box" style="height:250px;"></div>
+          <div id="spcCoMap" class="leaflet-box" style="height:240px;"></div>
           <div id="spcCoSummary" class="analyst-note" style="margin-top:6px;">Checking SPC Wind/RH and Dry Thunderstorm polygons for Colorado...</div>
         </div>
         <div>
@@ -261,34 +262,31 @@
       </div>
     </section>
 
-    <!-- 11. SNOW WATER EQUIVALENT (SWE — NRCS HUC6 BASIN %) -->
-    <section class="brief-section page-break">
+    <!-- 11. SNOW WATER EQUIVALENT (SWE — SINGLE SQUARE COLORADO FRAME) -->
+    <section class="brief-section">
       <div class="section-header">
         <h2>11. Snow Water Equivalent (% NRCS 1991–2020 Average)</h2>
-        <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm no-print">Open Full NRCS iMap ↗</a>
-      </div>
-      <div class="two-col-equal">
-        <div class="no-print">
-          <div class="slot-label">Live Interactive NRCS Colorado Basin SWE Viewer</div>
-          <iframe
-            src="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=false&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=6.5"
-            style="width:100%; height:310px; border:1px solid #cbd5e1; border-radius:6px;"
-            loading="lazy"
-            title="NRCS Colorado SWE">
-          </iframe>
+        <div class="no-print controls-inline">
+          <button class="btn-sm" onclick="toggleEmbedOverride('swe')">Paste Print Snapshot (Ctrl+V)</button>
+          <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm">Open Full Tab ↗</a>
         </div>
-        <div>
-          <div class="slot-label">Print-Ready SWE Snapshot (Paste Ctrl+V from iMap on Left)</div>
-          <div class="drop-target tall" style="min-height:310px;" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Snip (Win+Shift+S) the live NRCS map on the left, then click here and press Ctrl+V for clean PDF export</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+      </div>
+      <div class="single-co-frame" id="sweFrameWrap">
+        <iframe
+          id="sweIframe"
+          src="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=false&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=6.8"
+          loading="lazy"
+          title="NRCS Colorado SWE">
+        </iframe>
+        <div id="swePasteBox" class="drop-target tall" style="display:none; min-height:500px;" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+          <span>Press Ctrl+V (or click) to paste a static NRCS SWE snapshot for crisp PDF export &bull; <u onclick="event.stopPropagation(); toggleEmbedOverride('swe')">Switch back to Live Map</u></span>
+          <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
         </div>
       </div>
     </section>
 
     <!-- 12. SELECTED 4-LOCATION WEATHER MATRICES -->
-    <section class="brief-section page-break">
+    <section class="brief-section">
       <div class="section-header">
         <h2>12. Selected Colorado 6-Day Fire Weather Matrices</h2>
         <span class="section-note no-print">Pick any 4 representative towns or enter custom lat,lon</span>
@@ -297,7 +295,7 @@
     </section>
 
     <!-- 13. OPTIONAL: THIS WEEK IN COLORADO FIRE HISTORY (1992–2024 CATALOG) -->
-    <section class="brief-section page-break" id="historySection">
+    <section class="brief-section" id="historySection">
       <div class="section-header">
         <h2>13. This Week in Colorado Fire History (1992–2024 Catalog)</h2>
         <div class="no-print history-controls">
@@ -318,7 +316,7 @@
               <tr>
                 <th class="no-print" style="width:45px;">Keep</th>
                 <th>Date</th>
-                <th>Fire Name (Click for Map & Details)</th>
+                <th>Fire Name (Click for WFIGS & Map Details)</th>
                 <th>County</th>
                 <th>Size (Acres)</th>
                 <th>General Cause</th>
@@ -336,7 +334,7 @@
 
   </main>
 
-  <!-- HISTORICAL FIRE DETAIL & LOCATION MODAL -->
+  <!-- HISTORICAL FIRE DETAIL & WFIGS PERIMETER MODAL -->
   <div id="fireModal" class="modal-overlay no-print" onclick="if(event.target===this) closeFireModal()">
     <div class="modal-card">
       <div class="modal-header">
