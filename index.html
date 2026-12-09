@@ -60,7 +60,7 @@
 
   <main class="container">
 
-    <!-- 1. NWS AREA FORECAST DISCUSSIONS (NARRATIVE ONLY) -->
+    <!-- 1. NWS FIRE WEATHER DISCUSSIONS (NARRATIVE ONLY) -->
     <section class="brief-section">
       <div class="section-header">
         <h2>1. NWS Fire Weather Discussions (BOU, PUB, GJT, GLD)</h2>
@@ -104,11 +104,11 @@
       </div>
     </section>
 
-    <!-- 3. HDWI (4 COLORADO CORNERS — DIRECT AUTO-LOAD) -->
-    <section class="brief-section">
+    <!-- 3. HDWI (4 COLORADO CORNERS — AUTO-LOADED) -->
+    <section class="brief-section page-break">
       <div class="section-header">
         <h2>3. Hot-Dry-Windy Index (HDWI) — GEFS 7-Day Ensemble</h2>
-        <a href="https://hdwindex.fs2c.usda.gov/" target="_blank" class="btn-sm no-print">Open HDWI Portal ↗</a>
+        <a href="https://hdwindex.fs2c.usda.gov/" target="_blank" class="btn-sm no-print">HDWI Portal ↗</a>
       </div>
       <div class="quad-grid">
         <div class="live-img-card">
@@ -130,80 +130,110 @@
       </div>
     </section>
 
-    <!-- 4 & 5. DROUGHT MONITOR & SNOW WATER EQUIVALENT -->
+    <!-- 4 & 5. VAPOR PRESSURE DEFICIT (VPD) & COLORADO DROUGHT MONITOR -->
     <section class="brief-section page-break">
       <div class="two-col-equal">
         <div>
           <div class="section-header">
-            <h2>4. Colorado Drought Monitor</h2>
+            <h2>4. Vapor Pressure Deficit (VPD — 1–7 Day Forecast)</h2>
+            <a href="https://climatetoolbox.org/tool/Climate-Mapper" target="_blank" class="btn-sm no-print">Climate Mapper ↗</a>
+          </div>
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Click "Climate Mapper ↗" (Mean VPD, 1–7 Day Forecast), then paste (Ctrl+V) or upload Colorado VPD map</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+          <div class="analyst-note" contenteditable="true">VPD Summary: Note evaporative demand trends (kPa) across plains vs. foothills...</div>
+        </div>
+        <div>
+          <div class="section-header">
+            <h2>5. Colorado Drought Monitor</h2>
             <a href="https://droughtmonitor.unl.edu/CurrentMap/StateDroughtMonitor.aspx?CO" target="_blank" class="btn-sm no-print">USDM ↗</a>
           </div>
           <div class="live-img-card">
             <img src="https://droughtmonitor.unl.edu/data/png/current/current_co_trd.png" alt="Colorado Drought Monitor" />
           </div>
-        </div>
-        <div>
-          <div class="section-header">
-            <h2>5. Snow Water Equivalent (% NRCS 1991–2020 Avg)</h2>
-            <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm no-print">NRCS iMap ↗</a>
-          </div>
-          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Click "NRCS iMap ↗" then paste (Ctrl+V) or upload HUC6 SWE map</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
+          <div class="analyst-note" contenteditable="true">Drought Summary: Note D0–D4 changes across Colorado river basins...</div>
         </div>
       </div>
     </section>
 
-    <!-- 6 & 7. ERC/FUELS & SFDI / VPD -->
+    <!-- 6. ENERGY RELEASE COMPONENT (ERC) — COLORADO -->
     <section class="brief-section">
+      <div class="section-header">
+        <h2>6. Energy Release Component (ERC) & Fuels — Colorado</h2>
+        <a href="https://co-dfpc.maps.arcgis.com/apps/mapviewer/index.html?webmap=40f093bc5cba45cda4239742b720cd43" target="_blank" class="btn-sm no-print">CO-DFPC FEMS Map ↗</a>
+      </div>
       <div class="two-col-equal">
         <div>
-          <div class="section-header">
-            <h2>6. ERC & Fuels (CO-DFPC FEMS)</h2>
-            <a href="https://co-dfpc.maps.arcgis.com/apps/mapviewer/index.html?webmap=40f093bc5cba45cda4239742b720cd43" target="_blank" class="btn-sm no-print">FEMS WebMap ↗</a>
-          </div>
-          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Open FEMS WebMap, then paste (Ctrl+V) or upload ERC/Fuel Moisture graphic</span>
-            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
-          </div>
-          <div class="analyst-note" contenteditable="true">Analyst Note: Edit fuel moisture & ERC percentile highlights here...</div>
+          <div class="slot-label">Live Public PSA / Station ERC Percentiles (NIFC / RMA)</div>
+          <div id="ercCoMap" class="leaflet-box" style="height:260px;"></div>
+          <div id="ercCoStatus" class="section-note" style="margin-top:4px;">Querying public RMA/NIFC ERC service...</div>
         </div>
         <div>
-          <div class="section-header">
-            <h2>7. Severe Fire Danger Index (SFDI) & VPD</h2>
-            <a href="https://wildfiresafe.fs.usda.gov/" target="_blank" class="btn-sm no-print">WildfireSAFE ↗</a>
-          </div>
+          <div class="slot-label">CO-DFPC FEMS ERC & Fuel Moisture Snapshot (Optional Override)</div>
           <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
-            <span>Open WildfireSAFE, then paste (Ctrl+V) or upload SFDI / VPD graphic</span>
+            <span>Open CO-DFPC FEMS Map ↗ (AGOL login) & paste (Ctrl+V) custom ERC / 100-hr / 1000-hr view</span>
             <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
           </div>
-          <div class="analyst-note" contenteditable="true">Analyst Note: Edit peak SFDI / VPD day highlights here...</div>
         </div>
       </div>
+      <div class="analyst-note" contenteditable="true">ERC & Fuels Summary: Highlight RAWS stations/PSAs exceeding 80th–97th percentile ERC and 100/1000-hr fuel moisture trends...</div>
     </section>
 
-    <!-- 8 & 9. COLORADO-FILTERED SPC FIRE WX OUTLOOK & RMACC OUTLOOKS -->
+    <!-- 7. SEVERE FIRE DANGER INDEX (SFDI — 2 PEAK DAYS) -->
     <section class="brief-section page-break">
       <div class="section-header">
-        <h2>8–9. Colorado SPC Fire Weather Outlook (Day 1–2) & RMACC Outlooks</h2>
+        <h2>7. Severe Fire Danger Index (SFDI — Peak Days This Week)</h2>
+        <a href="https://wildfiresafe.fs.usda.gov/" target="_blank" class="btn-sm no-print">WildfireSAFE Portal ↗</a>
+      </div>
+      <div class="two-col-equal">
+        <div>
+          <div class="slot-label">SFDI Peak / Early-Week Day</div>
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Open WildfireSAFE ↗, select Peak Day 1, then paste (Ctrl+V) or upload</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+        <div>
+          <div class="slot-label">SFDI Secondary / Late-Week Peak Day</div>
+          <div class="drop-target tall" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Select Peak Day 2 in WildfireSAFE, then paste (Ctrl+V) or upload</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+      </div>
+      <div class="analyst-note" contenteditable="true">SFDI Summary: Highlight High / Very High / Severe fire danger corridors across Colorado...</div>
+    </section>
+
+    <!-- 8 & 9. COLORADO SPC OUTLOOK (WIND/RH + DRY T-STORMS) & RMACC OUTLOOKS -->
+    <section class="brief-section page-break">
+      <div class="section-header">
+        <h2>8–9. Colorado SPC Outlook (Fire Wx & Dry T-Storms) & RMACC Predictive Services</h2>
         <div class="no-print controls-inline">
           <a href="https://www.spc.noaa.gov/products/fire_wx/fwdy1.html" target="_blank" class="btn-sm">SPC Full ↗</a>
           <a href="https://gacc.nifc.gov/rmcc/outlooks.php" target="_blank" class="btn-sm">RMACC ↗</a>
         </div>
       </div>
-      <div class="three-col-grid">
+      <div class="two-col-equal" style="margin-bottom:10px;">
         <div>
-          <div class="slot-label">SPC Day 1–2 (Clipped to CO)</div>
-          <div id="spcCoMap" class="leaflet-box" style="height:240px;"></div>
-          <div id="spcCoSummary" class="analyst-note" style="margin-top:6px;">Checking SPC polygons...</div>
+          <div class="slot-label">SPC Day 1–2 Wind/RH & Dry Thunderstorms (Clipped to Colorado)</div>
+          <div id="spcCoMap" class="leaflet-box" style="height:250px;"></div>
+          <div id="spcCoSummary" class="analyst-note" style="margin-top:6px;">Checking SPC Wind/RH and Dry Thunderstorm polygons for Colorado...</div>
+        </div>
+        <div>
+          <div class="slot-label">RMACC Day 1 Fire Weather & Storm Outlook</div>
+          <div class="live-img-card">
+            <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay1.png" alt="RMACC Day 1 Outlook" />
+          </div>
+        </div>
+      </div>
+      <div class="two-col-equal">
+        <div class="live-img-card">
+          <div class="slot-label">RMACC Day 2 Fire Weather & Storm Outlook</div>
+          <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay2.png" alt="RMACC Day 2 Outlook" />
         </div>
         <div class="live-img-card">
-          <div class="slot-label">RMACC Day 1 Fire Weather</div>
-          <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay1.png" alt="RMACC Day 1 Outlook" />
-        </div>
-        <div class="live-img-card">
-          <div class="slot-label">RMACC Extended (Day 4) Outlook</div>
+          <div class="slot-label">RMACC Extended (Day 4) Fire Weather & Storm Outlook</div>
           <img src="https://gacc.nifc.gov/rmcc/images/predictive/outlook/WxDay4.png" alt="RMACC Extended Outlook" />
         </div>
       </div>
@@ -231,19 +261,45 @@
       </div>
     </section>
 
-    <!-- 11. SELECTED 4-LOCATION WEATHER MATRICES -->
+    <!-- 11. SNOW WATER EQUIVALENT (SWE — NRCS HUC6 BASIN %) -->
     <section class="brief-section page-break">
       <div class="section-header">
-        <h2>11. Selected Colorado 6-Day Fire Weather Matrices</h2>
+        <h2>11. Snow Water Equivalent (% NRCS 1991–2020 Average)</h2>
+        <a href="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=true&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=7.0" target="_blank" class="btn-sm no-print">Open Full NRCS iMap ↗</a>
+      </div>
+      <div class="two-col-equal">
+        <div class="no-print">
+          <div class="slot-label">Live Interactive NRCS Colorado Basin SWE Viewer</div>
+          <iframe
+            src="https://nwcc-apps.sc.egov.usda.gov/imap/#version=2&elements=&networks=!&states=!&basins=&hucs=&minElevation=&maxElevation=&elementSelectType=any&activeOnly=true&activeForecastPointsOnly=false&hucLabels=false&hucIdLabels=false&hucParameterLabels=true&stationLabels=&overlays=&overlays=&basinOpacity=75&basinNoDataOpacity=25&basemapOpacity=100&maskOpacity=0&mode=data&openSections=dataElement,parameter,date,basin,options,elements,location,networks&controlsOpen=false&popup=&popupMulti=&popupBasin=&base=esriNgwm&displayType=basin&basinType=6&dataElement=WTEQ&depth=-2&parameter=PCTAVG&frequency=DAILY&duration=I&customDuration=&dayPart=E&monthPart=E&forecastPubDay=1&forecastExceedance=50&useMixedPast=true&seqColor=1&divColor=7&scaleType=D&scaleMin=&scaleMax=&referencePeriodType=POR&referenceBegin=1991&referenceEnd=2020&minimumYears=20&hucAssociations=true&relativeDate=-1&lat=38.959&lon=-104.980&zoom=6.5"
+            style="width:100%; height:310px; border:1px solid #cbd5e1; border-radius:6px;"
+            loading="lazy"
+            title="NRCS Colorado SWE">
+          </iframe>
+        </div>
+        <div>
+          <div class="slot-label">Print-Ready SWE Snapshot (Paste Ctrl+V from iMap on Left)</div>
+          <div class="drop-target tall" style="min-height:310px;" onpaste="handlePasteImage(event, this)" onclick="triggerSlotUpload(this)">
+            <span>Snip (Win+Shift+S) the live NRCS map on the left, then click here and press Ctrl+V for clean PDF export</span>
+            <input type="file" accept="image/*" hidden onchange="handleSlotFile(event, this)" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. SELECTED 4-LOCATION WEATHER MATRICES -->
+    <section class="brief-section page-break">
+      <div class="section-header">
+        <h2>12. Selected Colorado 6-Day Fire Weather Matrices</h2>
         <span class="section-note no-print">Pick any 4 representative towns or enter custom lat,lon</span>
       </div>
       <div class="matrices-grid" id="matricesGrid"></div>
     </section>
 
-    <!-- 12. OPTIONAL: THIS WEEK IN COLORADO FIRE HISTORY (1992–2024 CATALOG) -->
+    <!-- 13. OPTIONAL: THIS WEEK IN COLORADO FIRE HISTORY (1992–2024 CATALOG) -->
     <section class="brief-section page-break" id="historySection">
       <div class="section-header">
-        <h2>12. This Week in Colorado Fire History (1992–2024 Catalog)</h2>
+        <h2>13. This Week in Colorado Fire History (1992–2024 Catalog)</h2>
         <div class="no-print history-controls">
           <label class="chk-inline" style="font-weight:700; color:var(--co-red);">
             <input type="checkbox" id="chkIncludeHistory" checked onchange="toggleHistorySection()"> Include in Brief / PDF
