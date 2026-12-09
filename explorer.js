@@ -82,7 +82,7 @@ const CO_TOWNS = [
 ];
 
 let alertsMap, spcMap, pickerMap, riskMap, modalMap;
-let activeAlertsLayer, riskPinMarker, riskChartInstance;
+let activeAlertsLayer, riskPinMarker;
 let slotMarkers = [null, null, null, null];
 let selectedRiskRawsIds = new Set(["053605", "053603", "053903"]);
 let currentRiskCoords = { lat: 39.3722, lon: -104.8561, label: "Castle Rock, CO" };
@@ -109,7 +109,6 @@ function initHeaderDates() {
     `Week of ${now.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })}`;
 }
 
-// LIVE PREPAREDNESS LEVELS FROM NIFC / GACC SERVICE
 async function loadLivePreparednessLevels() {
   try {
     const url = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/GACC_Boundaries_Current/FeatureServer/0/query?where=GACCName%20LIKE%20'%25Rocky%20Mountain%25'&outFields=*&f=json";
@@ -178,7 +177,7 @@ function addEsriTopoAndBoundaries(targetMap) {
     .catch(() => {});
 }
 
-// TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS (AUTOMATICALLY SETS HEADER POSTURE BADGE)
+// TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS
 async function loadAllAFDs() {
   for (const wfo of ["BOU", "PUB", "GJT", "GLD"]) {
     const el = document.getElementById(`afd-${wfo}`);
@@ -221,7 +220,6 @@ async function loadActiveNwsAlerts() {
     const data = await res.json();
     const features = data.features || [];
 
-    // Automatically update header posture badge based on actual NWS alerts
     const events = features.map(f => (f.properties?.event || "").toLowerCase());
     if (events.some(e => e.includes("red flag"))) {
       badge.className = "badge-pill special";
@@ -449,7 +447,7 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 6: POINT-SPECIFIC FIRE RISK MATRIX + CONTEXT CHART
+// TAB 6: SIMPLE LOCATION FIRE RISK MATRIX + NEARBY RAWS MULTI-SELECT
 function initRiskMatrixTab() {
   const sel = document.getElementById("riskTownSelect");
   CO_TOWNS.forEach((t, i) => {
@@ -538,13 +536,6 @@ async function evaluatePointRisk() {
   const avgFm100 = +(group.reduce((a, s) => a + s.fm100, 0) / group.length).toFixed(1);
   const dangerLevel = avgErcPct >= 90 ? "Very High" : avgErcPct >= 75 ? "High" : avgErcPct >= 50 ? "Moderate" : "Low";
 
-  document.getElementById("rkErc").textContent = avgErc;
-  document.getElementById("rkErcPct").textContent = `${avgErcPct}th %ile (90th = 45)`;
-  document.getElementById("rkBi").textContent = avgBi;
-  document.getElementById("rkBiPct").textContent = `${avgBiPct}th %ile (90th = 38)`;
-  document.getElementById("rkDanger").textContent = dangerLevel;
-  document.getElementById("rkFm").textContent = `${avgFm10}% / ${avgFm100}%`;
-
   const tableEl = document.getElementById("pointRiskMatrixTable");
   tableEl.innerHTML = `<tbody><tr><td>Fetching 7-day NWS hourly & gridded fire environment data...</td></tr></tbody>`;
 
@@ -555,13 +546,13 @@ async function evaluatePointRisk() {
       `Selected Point: ${locName} (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°W) • ${group.length} RAWS Selected`;
 
     const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
-    renderPointRiskTableAndChart(tableEl, gd.properties, { avgErc, avgErcPct, avgBi, avgBiPct, dangerLevel, avgFm10, avgFm100 });
+    renderPointRiskTable(tableEl, gd.properties, { avgErc, avgErcPct, avgBi, avgBiPct, dangerLevel, avgFm10, avgFm100 });
   } catch (e) {
     tableEl.innerHTML = `<tbody><tr><td>Unable to load NWS grid for this point (${e.message}).</td></tr></tbody>`;
   }
 }
 
-function renderPointRiskTableAndChart(tableEl, props, rawsGroup) {
+function renderPointRiskTable(tableEl, props, rawsGroup) {
   const byDay = {};
   const add = (param, key) => {
     (param?.values || []).forEach(v => {
@@ -601,7 +592,9 @@ function renderPointRiskTableAndChart(tableEl, props, rawsGroup) {
     return {
       date,
       recType: idx === 0 ? "Observed" : "Forecast",
+      erc: rawsGroup.avgErc,
       ercPct: rawsGroup.avgErcPct,
+      bi: rawsGroup.avgBi,
       biPct: rawsGroup.avgBiPct,
       dangerLevel: rawsGroup.dangerLevel,
       fm10: rawsGroup.avgFm10,
@@ -611,29 +604,6 @@ function renderPointRiskTableAndChart(tableEl, props, rawsGroup) {
       vpd, hdwi, mixFt, ventRate
     };
   });
-
-  // Render context chart comparing Mean ERC & BI against 90th percentile reference
-  if (typeof Chart !== "undefined") {
-    if (riskChartInstance) riskChartInstance.destroy();
-    riskChartInstance = new Chart(document.getElementById("riskContextChart"), {
-      type: "bar",
-      data: {
-        labels: ["Mean ERC (Selected RAWS)", "90th %ile ERC Threshold", "Mean Burning Index (BI)", "90th %ile BI Threshold"],
-        datasets: [{
-          data: [rawsGroup.avgErc, 45, rawsGroup.avgBi, 38],
-          backgroundColor: ["#0284c7", "#eab308", "#f97316", "#dc2626"],
-          borderRadius: 4
-        }]
-      },
-      options: {
-        indexAxis: "y",
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { x: { beginAtZero: true, max: 60 } }
-      }
-    });
-  }
 
   const pctlCls = v => v >= 90 ? "dng-crit" : v >= 75 ? "dng-high" : v >= 50 ? "dng-mod" : "dng-low";
   const rhCls = v => v <= 15 ? "dng-crit" : v <= 22 ? "dng-high" : v <= 30 ? "dng-mod" : "dng-low";
@@ -647,18 +617,20 @@ function renderPointRiskTableAndChart(tableEl, props, rawsGroup) {
     </thead>
     <tbody>
       <tr><td>Data Status</td>${days.map(d => `<td><strong>${d.recType}</strong></td>`).join("")}</tr>
-      <tr><td>ERC Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.ercPct}</td>`).join("")}</tr>
-      <tr><td>BI Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.biPct)}">${d.biPct}</td>`).join("")}</tr>
+      <tr><td>Group Mean ERC</td>${days.map(d => `<td>${d.erc}</td>`).join("")}</tr>
+      <tr><td>ERC Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.ercPct}%</td>`).join("")}</tr>
+      <tr><td>Group Burning Index (BI)</td>${days.map(d => `<td>${d.bi}</td>`).join("")}</tr>
+      <tr><td>BI Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.biPct)}">${d.biPct}%</td>`).join("")}</tr>
       <tr><td>Local Fire Danger</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.dangerLevel}</td>`).join("")}</tr>
-      <tr><td>10-Hour FM (%)</td>${days.map(d => `<td>${d.fm10}</td>`).join("")}</tr>
-      <tr><td>100-Hour FM (%)</td>${days.map(d => `<td>${d.fm100}</td>`).join("")}</tr>
-      <tr><td>Max Temp (°F)</td>${days.map(d => `<td>${d.maxTF}</td>`).join("")}</tr>
-      <tr><td>Min Temp (°F)</td>${days.map(d => `<td>${d.minTF}</td>`).join("")}</tr>
-      <tr><td>Min RH (%)</td>${days.map(d => `<td class="${rhCls(d.minRh)}">${d.minRh}</td>`).join("")}</tr>
+      <tr><td>10-Hour FM (%)</td>${days.map(d => `<td>${d.fm10}%</td>`).join("")}</tr>
+      <tr><td>100-Hour FM (%)</td>${days.map(d => `<td>${d.fm100}%</td>`).join("")}</tr>
+      <tr><td>Max Temp (°F)</td>${days.map(d => `<td>${d.maxTF}°</td>`).join("")}</tr>
+      <tr><td>Min Temp (°F)</td>${days.map(d => `<td>${d.minTF}°</td>`).join("")}</tr>
+      <tr><td>Min RH (%)</td>${days.map(d => `<td class="${rhCls(d.minRh)}">${d.minRh}%</td>`).join("")}</tr>
       <tr><td>Max Wind (mph)</td>${days.map(d => `<td>${d.maxWindMph}</td>`).join("")}</tr>
       <tr><td>Max Gust (mph)</td>${days.map(d => `<td class="${gustCls(d.maxGustMph)}">${d.maxGustMph}</td>`).join("")}</tr>
-      <tr><td>Precip Prob (%)</td>${days.map(d => `<td>${d.pop}</td>`).join("")}</tr>
-      <tr><td>VPD Bound (kPa)</td>${days.map(d => `<td class="${vpdCls(d.vpd)}">${d.vpd}</td>`).join("")}</tr>
+      <tr><td>Precip Prob (%)</td>${days.map(d => `<td>${d.pop}%</td>`).join("")}</tr>
+      <tr><td>Peak VPD (kPa)</td>${days.map(d => `<td class="${vpdCls(d.vpd)}">${d.vpd}</td>`).join("")}</tr>
       <tr><td>Surface HDWI</td>${days.map(d => `<td>${d.hdwi}</td>`).join("")}</tr>
       <tr><td>Smoke Ventilation (kt-ft)</td>${days.map(d => `<td class="${ventCls(d.ventRate)}">${d.ventRate.toLocaleString()}</td>`).join("")}</tr>
     </tbody>
