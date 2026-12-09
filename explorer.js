@@ -5,7 +5,6 @@ const NWS_HEADERS = {
 
 const CO_BOUNDS = [[36.95, -109.08], [41.05, -102.02]];
 
-// Comprehensive 50-town Colorado directory spanning every region & county
 const CO_TOWNS = [
   { name: "Akron, CO", lat: 40.1605, lon: -103.2144 },
   { name: "Meeker, CO", lat: 40.0375, lon: -107.9131 },
@@ -127,7 +126,6 @@ function switchTab(tabId) {
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
   document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === tabId));
 
-  // Force Leaflet maps to re-center on Colorado whenever their tab becomes visible
   setTimeout(() => {
     if (tabId === "tabOverview" && alertsMap) { alertsMap.invalidateSize(); alertsMap.fitBounds(CO_BOUNDS); }
     if (tabId === "tabOutlooks" && spcMap) { spcMap.invalidateSize(); spcMap.fitBounds(CO_BOUNDS); }
@@ -195,6 +193,17 @@ async function loadAllAFDs() {
   }
 }
 
+function addDfpcDistrictsLayer(targetMap) {
+  fetch("https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson")
+    .then(r => r.json())
+    .then(geo => {
+      if (geo.features?.length && targetMap) {
+        L.geoJSON(geo, { style: { color: "#38bdf8", weight: 1.8, fillOpacity: 0.04 } }).addTo(targetMap);
+      }
+    })
+    .catch(() => {});
+}
+
 function initAlertsMap() {
   if (typeof L === "undefined") return;
   alertsMap = L.map("alertsMap").fitBounds(CO_BOUNDS);
@@ -206,13 +215,7 @@ function initAlertsMap() {
     { attribution: "Tiles &copy; Esri" }
   ).addTo(alertsMap);
 
-  fetch("https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson")
-    .then(r => r.json())
-    .then(geo => {
-      if (geo.features?.length) L.geoJSON(geo, { style: { color: "#38bdf8", weight: 2, fillOpacity: 0.04 } }).addTo(alertsMap);
-    })
-    .catch(() => {});
-
+  addDfpcDistrictsLayer(alertsMap);
   loadActiveNwsAlerts();
 }
 
@@ -236,7 +239,7 @@ async function loadActiveNwsAlerts() {
   }
 }
 
-// TAB 4: SPC COLORADO MAP (STRICTLY CENTERED ON COLORADO)
+// TAB 4: SPC COLORADO MAP WITH DFPC DISTRICTS
 async function initSpcColoradoMap() {
   if (typeof L === "undefined") return;
   spcMap = L.map("spcCoMap").fitBounds(CO_BOUNDS);
@@ -248,7 +251,7 @@ async function initSpcColoradoMap() {
     { attribution: "Tiles &copy; Esri" }
   ).addTo(spcMap);
 
-  L.rectangle(CO_BOUNDS, { color: "#38bdf8", weight: 1.5, fillOpacity: 0.02 }).addTo(spcMap);
+  addDfpcDistrictsLayer(spcMap);
 
   const statusEl = document.getElementById("spcCoStatus");
   try {
@@ -287,7 +290,7 @@ function intersectsColorado(geom) {
   return hit;
 }
 
-// TAB 5: INTERACTIVE MAP PICKER + 55 COLORADO TOWNS FOR 6-DAY MATRICES
+// TAB 5: INTERACTIVE MAP PICKER + 55 COLORADO TOWNS
 function initMatrixPickerAndGrids() {
   if (typeof L !== "undefined") {
     pickerMap = L.map("matrixPickerMap").fitBounds(CO_BOUNDS);
@@ -299,13 +302,12 @@ function initMatrixPickerAndGrids() {
       { attribution: "Tiles &copy; Esri" }
     ).addTo(pickerMap);
 
-    L.rectangle(CO_BOUNDS, { color: "#38bdf8", weight: 1.5, fillOpacity: 0.02 }).addTo(pickerMap);
+    addDfpcDistrictsLayer(pickerMap);
 
     pickerMap.on("click", (e) => {
       const slotIdx = parseInt(document.getElementById("mapTargetSlot").value, 10) || 0;
       document.getElementById(`customCoord-${slotIdx}`).value = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
       fetchCityMatrix(slotIdx);
-      // Advance target slot automatically so 4 clicks populate all 4 boxes
       document.getElementById("mapTargetSlot").value = String((slotIdx + 1) % 4);
     });
   }
@@ -405,7 +407,7 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 5: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS PERIMETER & NIFC LINK)
+// TAB 6: COLORADO FIRE HISTORY (1992–2024 CATALOG + DIRECT NIFC MAP LINK)
 async function loadFireCatalogCsv() {
   for (const fname of ["Colorado Fire Catalog 1992-2024.csv", "Colorado Fire Catalog 1992-2024 - Colorado Fire Catalog 1992-2024.csv"]) {
     try {
@@ -501,10 +503,12 @@ async function inspectHistoricalFire(idx) {
   document.getElementById("modalFireTitle").textContent = `${f.name} (${f.year})`;
   const hasCoords = !isNaN(f.lat) && !isNaN(f.lon);
   const coordStr = hasCoords ? `${f.lat.toFixed(4)}°N, ${f.lon.toFixed(4)}°W` : "N/A";
-  const nifcSearchUrl = `https://data-nifc.opendata.arcgis.com/search?q=${encodeURIComponent(f.name + " " + f.year)}`;
+  const nifcMapUrl = hasCoords
+    ? `https://www.arcgis.com/apps/mapviewer/index.html?url=https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0&source=sd&center=${f.lon},${f.lat}&level=12`
+    : "https://data-nifc.opendata.arcgis.com/";
 
   document.getElementById("modalFireMeta").innerHTML =
-    `<strong>Date:</strong> ${f.dateStr} &bull; <strong>Size:</strong> ${Math.round(f.size).toLocaleString()} ac &bull; <strong>County:</strong> ${f.county} &bull; <strong>Coords:</strong> ${coordStr} &bull; <a href="${nifcSearchUrl}" target="_blank" style="color:var(--accent-cyan);">NIFC Open Data ↗</a>`;
+    `<strong>Date:</strong> ${f.dateStr} &bull; <strong>Size:</strong> ${Math.round(f.size).toLocaleString()} ac &bull; <strong>County:</strong> ${f.county} &bull; <strong>Coords:</strong> ${coordStr} &bull; <a href="${nifcMapUrl}" target="_blank" style="color:var(--accent-cyan);">Open NIFC Perimeter Map ↗</a>`;
 
   if (modalMap) { modalMap.remove(); modalMap = null; }
   const statusEl = document.getElementById("modalFirePerimeterStatus");
@@ -518,7 +522,7 @@ async function inspectHistoricalFire(idx) {
   try {
     const geomParam = encodeURIComponent(JSON.stringify({ x: f.lon, y: f.lat, spatialReference: { wkid: 4326 } }));
     const where = encodeURIComponent(`FIRE_YEAR = ${f.year} OR FIRE_YEAR_INT = ${f.year}`);
-    const url = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/query?where=${where}&geometry=${geomParam}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=6000&units=esriSRUnit_Meter&outFields=*&f=geojson`;
+    const url = `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/query?where=${where}&geometry=${geomParam}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=10000&units=esriSRUnit_Meter&outFields=*&f=geojson`;
     const geo = await (await fetch(url)).json();
     if (geo.features?.length) {
       const lyr = L.geoJSON(geo, { style: { color: "#ef4444", weight: 2.5, fillOpacity: 0.3 } }).addTo(modalMap);
@@ -528,14 +532,14 @@ async function inspectHistoricalFire(idx) {
       const wAcres = Math.round(p.GIS_ACRES || f.size).toLocaleString();
       const objId = p.OBJECTID;
       const recLink = objId
-        ? ` &bull; <a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank" style="color:var(--accent-cyan);">View WFIGS Record ↗</a>`
+        ? ` &bull; <a href="https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InteragencyFirePerimeterHistory_All_Years_View/FeatureServer/0/${objId}?f=html" target="_blank" style="color:var(--accent-cyan);">View WFIGS Feature Record ↗</a>`
         : "";
       statusEl.innerHTML = `<strong>WFIGS Perimeter Match:</strong> ${wName} (${wAcres} GIS ac)${recLink}`;
     } else {
-      statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). No separate WFIGS polygon mapped within 6 km — <a href="${nifcSearchUrl}" target="_blank" style="color:var(--accent-cyan);">Search NIFC Open Data ↗</a>.`;
+      statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). No separate WFIGS polygon mapped within 10 km — <a href="${nifcMapUrl}" target="_blank" style="color:var(--accent-cyan);">Open NIFC Perimeter Layer at Location ↗</a>.`;
     }
   } catch (_) {
-    statusEl.innerHTML = `Showing catalog ignition point (${coordStr}).`;
+    statusEl.innerHTML = `Showing catalog ignition point (${coordStr}). <a href="${nifcMapUrl}" target="_blank" style="color:var(--accent-cyan);">Open NIFC Perimeter Layer ↗</a>`;
   }
 }
 
@@ -551,9 +555,7 @@ function generateModularPdf() {
   document.getElementById("tabErc").classList.toggle("print-include", document.getElementById("chkRepErc").checked);
   document.getElementById("tabMoisture").classList.toggle("print-include", document.getElementById("chkRepMoist").checked);
   document.getElementById("tabOutlooks").classList.toggle("print-include", document.getElementById("chkRepOutlooks").checked);
-  document.getElementById("tabMatrices").classList.toggle("print-include",
-    document.getElementById("chkRepMatrices").checked || document.getElementById("chkRepHist").checked);
-  document.getElementById("mod-wxmatrices").style.display = document.getElementById("chkRepMatrices").checked ? "block" : "none";
-  document.getElementById("mod-history").style.display = document.getElementById("chkRepHist").checked ? "block" : "none";
+  document.getElementById("tabMatrices").classList.toggle("print-include", document.getElementById("chkRepMatrices").checked);
+  document.getElementById("tabHistory").classList.toggle("print-include", document.getElementById("chkRepHist").checked);
   setTimeout(() => window.print(), 200);
 }
