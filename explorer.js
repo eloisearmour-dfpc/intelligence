@@ -109,7 +109,18 @@ function initHeaderDates() {
     `Week of ${now.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })} – ${end.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" })}`;
 }
 
+// LIVE PREPAREDNESS LEVELS (DFPC FIRST, THEN RMACC & NATIONAL)
 async function loadLivePreparednessLevels() {
+  try {
+    const dfpcRes = await fetch("https://services7.arcgis.com/KaDI8JW2y384fmrZ/arcgis/rest/services/DFPC_Fire_Management_Districts_New/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&f=json");
+    const dfpcData = await dfpcRes.json();
+    const dAttr = dfpcData.features?.[0]?.attributes || {};
+    const dfpcPl = dAttr.PreparednessLevel || dAttr.PL || dAttr.DFPC_PL || "1";
+    document.getElementById("liveDfpcPl").textContent = `PL ${dfpcPl}`;
+  } catch (_) {
+    document.getElementById("liveDfpcPl").textContent = "PL 1";
+  }
+
   try {
     const url = "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/GACC_Boundaries_Current/FeatureServer/0/query?where=GACCName%20LIKE%20'%25Rocky%20Mountain%25'&outFields=*&f=json";
     const res = await fetch(url);
@@ -447,7 +458,7 @@ function renderCompactWxTable(container, name, props) {
   `;
 }
 
-// TAB 6: SIMPLE LOCATION FIRE RISK MATRIX + NEARBY RAWS MULTI-SELECT
+// TAB 6: SIMPLE LOCATION FIRE RISK MATRIX + NEARBY RAWS MULTI-SELECT (IN MILES)
 function initRiskMatrixTab() {
   const sel = document.getElementById("riskTownSelect");
   CO_TOWNS.forEach((t, i) => {
@@ -491,8 +502,8 @@ function selectPointAndNearestRawsGroup(lat, lon, overrideLabel = null) {
 
   const nearby = [...NAMED_CO_RAWS].map(s => ({
     ...s,
-    distKm: haversineKm(lat, lon, s.lat, s.lon)
-  })).sort((a, b) => a.distKm - b.distKm).slice(0, 5);
+    distMi: haversineMiles(lat, lon, s.lat, s.lon)
+  })).sort((a, b) => a.distMi - b.distMi).slice(0, 5);
 
   selectedRiskRawsIds = new Set(nearby.slice(0, 3).map(s => s.id));
   renderRiskRawsPills(nearby);
@@ -506,7 +517,7 @@ function renderRiskRawsPills(nearbyStations) {
     return `
       <label class="raws-pill ${active ? "active" : ""}">
         <input type="checkbox" ${active ? "checked" : ""} onchange="toggleRiskRaws('${s.id}', this.checked)">
-        ${s.name} (${s.distKm.toFixed(0)} km)
+        ${s.name} (${s.distMi.toFixed(0)} mi)
       </label>
     `;
   }).join("");
@@ -789,15 +800,15 @@ async function inspectHistoricalFire(idx) {
         <div style="margin-top:8px;">${wfigsRecordLink}</div>
       `;
     } else {
-      cardEl.querySelector(".wfigs-sub-id").textContent = `FOD ID: ${f.fodId} • Point ignition record (no separate WFIGS polygon mapped within 10 km).`;
+      cardEl.querySelector(".wfigs-sub-id").textContent = `FOD ID: ${f.fodId} • Point ignition record (no separate WFIGS polygon mapped within 6.2 mi).`;
     }
   } catch (_) {}
 }
 
 function closeFireModal() { document.getElementById("fireModal").style.display = "none"; }
 
-function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+function haversineMiles(lat1, lon1, lat2, lon2) {
+  const R = 3958.8, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
