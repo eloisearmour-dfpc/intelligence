@@ -204,10 +204,11 @@ body {
 .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #111; }
 .swatch { display: inline-block; width: 14px; height: 11px; border: 1.5px solid; border-radius: 2px; }
 
-/* TAB 3: SWE & FULL-WIDTH DESKTOP VPD */
+/* TAB 3: SWE & VPD */
 .square-co-box { width: 100%; max-width: 820px; margin: 0 auto; }
 .cropped-viewport {
-  height: 500px;
+  width: 100%;
+  height: 580px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -215,40 +216,25 @@ body {
 }
 .cropped-swe-iframe {
   width: 100%;
-  height: 645px;
+  height: 725px;
   margin-top: -142px;
   border: none;
   display: block;
 }
-.swe-plot-viewport {
-  height: 500px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fff;
-}
-.swe-plot-iframe {
-  width: 100%;
-  height: 500px;
-  border: none;
-  display: block;
-}
-.desktop-vpd-viewport {
-  width: 100%;
-  height: 600px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: #fff;
-}
-.desktop-vpd-iframe {
-  width: 100%;
-  height: 665px;
-  margin-top: -62px;
-  border: none;
-  display: block;
-}
 
+/* TAB 6: SQUARE COLORADO MAP + RAWS CONTROLS */
+.risk-simple-top {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.risk-map-simple {
+  height: 310px;
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
 /* TAB 4: OUTLOOKS & CLICKABLE MEDIA */
 .two-col-equal { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .three-col-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
