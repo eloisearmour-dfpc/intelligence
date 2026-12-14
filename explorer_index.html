@@ -57,9 +57,29 @@
     </nav>
 
     <!-- =========================================================
-         TAB 1: NWS FIRE WEATHER DISCUSSIONS & ACTIVE ALERTS
+         TAB 1: STATEWIDE SUMMARY, NWS DISCUSSIONS & ACTIVE ALERTS
          ========================================================= -->
     <section id="tabOverview" class="tab-pane active">
+      <!-- AUTO-GENERATED PLAIN-LANGUAGE STATEWIDE SUMMARY -->
+      <div class="card statewide-card" style="margin-bottom:14px;">
+        <div class="card-header">
+          <div>
+            <h3>Colorado Statewide Fire Environment Overview</h3>
+            <p>Auto-synthesized plain-language summary from live NWS alerts, WFO discussions, and 7-day regional forecast grids.</p>
+          </div>
+          <button class="btn-sm" onclick="buildStatewideSummary()">Regenerate Summary</button>
+        </div>
+        <div id="statewideNarrative" class="statewide-narrative" contenteditable="true">
+          Synthesizing statewide Colorado fire weather conditions...
+        </div>
+        <div class="statewide-metrics-strip" id="statewideMetricsStrip">
+          <div class="sw-stat"><span>STATEWIDE MIN RH</span><strong id="swMinRh">--%</strong><small id="swMinRhLoc">Checking regions...</small></div>
+          <div class="sw-stat"><span>PEAK WIND GUST</span><strong id="swMaxGust">-- mph</strong><small id="swMaxGustLoc">Checking regions...</small></div>
+          <div class="sw-stat"><span>PEAK VPD</span><strong id="swMaxVpd">-- kPa</strong><small id="swMaxVpdLoc">Checking regions...</small></div>
+          <div class="sw-stat"><span>ACTIVE CO ALERTS</span><strong id="swAlertCount">--</strong><small id="swAlertDetail">NWS Colorado feed</small></div>
+        </div>
+      </div>
+
       <div class="card" style="margin-bottom:14px;">
         <div class="card-header">
           <div>
@@ -386,7 +406,7 @@
     </section>
 
     <!-- =========================================================
-         TAB 7: THIS WEEK IN COLORADO FIRE HISTORY (WFIGS INTEGRATED)
+         TAB 7: THIS WEEK IN COLORADO FIRE HISTORY (WFIGS + WX CONTEXT)
          ========================================================= -->
     <section id="tabHistory" class="tab-pane">
       <div class="card">
@@ -395,9 +415,18 @@
             <h3>This Week in Colorado Fire History (1992–2024 Catalog & WFIGS)</h3>
             <p id="historySummary">Scanning Colorado Fire Catalog...</p>
           </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <label style="font-size:11.5px;">±<input type="number" id="histWindowDays" value="7" min="1" max="30" style="width:48px;" onchange="renderFireHistory()">d</label>
-            <label style="font-size:11.5px;">Min Ac: <input type="number" id="histMinAcres" value="500" min="0" step="100" style="width:65px;" onchange="renderFireHistory()"></label>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button class="btn-sm" onclick="setHistoryPreset(100)">100+ ac</button>
+            <button class="btn-sm" onclick="setHistoryPreset(500)">500+ ac</button>
+            <button class="btn-sm" onclick="setHistoryPreset(1000)">1,000+ ac</button>
+            <label style="font-size:11.5px;">Span:
+              <select id="histWindowMode" class="mini-select" onchange="renderFireHistory()">
+                <option value="week" selected>Briefing Week (Today +6d)</option>
+                <option value="plusminus7">±7 Days Around Today</option>
+                <option value="plusminus14">±14 Days Around Today</option>
+              </select>
+            </label>
+            <label style="font-size:11.5px;">Min Ac: <input type="number" id="histMinAcres" value="100" min="0" step="50" style="width:65px;" onchange="renderFireHistory()"></label>
             <label class="btn-sm" style="cursor:pointer;">CSV <input type="file" accept=".csv" hidden onchange="handleManualCsvUpload(event)"></label>
           </div>
         </div>
@@ -406,7 +435,7 @@
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Fire Name (Click for WFIGS Record & Perimeter)</th>
+                <th>Fire Name (Click for WFIGS Record & Historical vs. Current Wx)</th>
                 <th>County</th>
                 <th>Size (Acres)</th>
                 <th>General Cause</th>
@@ -421,16 +450,19 @@
 
   </main>
 
-  <!-- HISTORICAL FIRE DETAIL & WFIGS INCIDENT CARD MODAL -->
+  <!-- HISTORICAL FIRE DETAIL, WFIGS RECORD & HISTORICAL VS CURRENT WX MODAL -->
   <div id="fireModal" class="modal-overlay" onclick="if(event.target===this) closeFireModal()">
-    <div class="modal-card" style="max-width:860px;">
+    <div class="modal-card" style="max-width:920px;">
       <div class="modal-header">
         <h3 id="modalFireTitle">WFIGS Historical Fire Record</h3>
         <button class="btn-sm" onclick="closeFireModal()">Close ✕</button>
       </div>
       <div class="wfigs-modal-grid">
-        <div id="modalWfigsCard" class="wfigs-detail-box">Loading WFIGS incident attributes...</div>
-        <div id="modalFireMap" style="height:340px; border-radius:6px; border:1px solid var(--border);"></div>
+        <div>
+          <div id="modalWfigsCard" class="wfigs-detail-box">Loading WFIGS incident attributes...</div>
+          <div id="modalWxCompareBox" class="wx-compare-box">Comparing ignition-day weather vs. this week's forecast...</div>
+        </div>
+        <div id="modalFireMap" style="height:380px; border-radius:6px; border:1px solid var(--border);"></div>
       </div>
     </div>
   </div>
