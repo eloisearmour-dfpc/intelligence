@@ -169,6 +169,33 @@ body {
   filter: brightness(0.86) contrast(1.06);
 }
 
+/* STATEWIDE PLAIN-LANGUAGE SUMMARY CARD */
+.statewide-card { border-left: 4px solid var(--accent-cyan); }
+.statewide-narrative {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-main);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.statewide-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.sw-stat {
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 7px 10px;
+}
+.sw-stat span { display: block; font-size: 10px; font-weight: 800; color: var(--text-muted); }
+.sw-stat strong { display: block; font-size: 15px; color: var(--accent-cyan); margin: 2px 0; }
+.sw-stat small { font-size: 11px; color: var(--text-muted); }
+
 /* NWS Discussions */
 .afd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .afd-card { border: 1px solid var(--border); border-left: 3px solid var(--accent-cyan); border-radius: 5px; padding: 8px; background: var(--bg-surface-alt); }
@@ -205,11 +232,7 @@ body {
 .swatch { display: inline-block; width: 14px; height: 11px; border: 1.5px solid; border-radius: 2px; }
 
 /* TAB 3: UNIFORM 780x520 COLORADO FRAMES FOR DROUGHT, SWE & VPD */
-.co-standard-box {
-  width: 100%;
-  max-width: 780px;
-  margin: 0 auto;
-}
+.co-standard-box { width: 100%; max-width: 780px; margin: 0 auto; }
 .cropped-viewport {
   height: 520px;
   overflow: hidden;
@@ -334,22 +357,36 @@ body {
 .data-table th { background: #0b2239; color: #fff; }
 .fire-link { color: var(--accent-cyan); font-weight: 700; cursor: pointer; text-decoration: underline; }
 
-/* TAB 7: WFIGS MODAL CARD */
-.wfigs-modal-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; align-items: start; }
+/* TAB 7: WFIGS MODAL CARD & HISTORICAL WX COMPARISON */
+.wfigs-modal-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; align-items: start; }
 .wfigs-detail-box {
   background: var(--bg-surface-alt);
   border: 1px solid var(--border);
   border-left: 4px solid #ef4444;
   border-radius: 6px;
-  padding: 12px;
+  padding: 10px 12px;
   font-size: 12px;
-  line-height: 1.55;
+  line-height: 1.5;
+  margin-bottom: 10px;
 }
+.wx-compare-box {
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent-cyan);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 11.5px;
+}
+.wx-compare-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; }
+.wx-compare-table th, .wx-compare-table td { border: 1px solid var(--border); padding: 4px 6px; text-align: center; }
+.wx-compare-table th { background: #0b2239; color: #fff; }
+.wx-compare-table td:first-child { text-align: left; font-weight: 700; }
+
 .wfigs-inc-title { font-size: 16px; font-weight: 800; color: #ef4444; margin-bottom: 4px; }
 .wfigs-sub-id { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 
 /* Modal */
 .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(6, 19, 33, 0.78); z-index: 2000; align-items: center; justify-content: center; }
-.modal-card { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border); border-top: 4px solid var(--accent-cyan); border-radius: 8px; width: 92%; max-width: 480px; padding: 16px 20px; }
+.modal-card { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border); border-top: 4px solid var(--accent-cyan); border-radius: 8px; width: 94%; max-width: 520px; padding: 16px 20px; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .modal-header h3 { margin: 0; }
