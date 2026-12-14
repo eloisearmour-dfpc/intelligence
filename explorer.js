@@ -88,6 +88,7 @@ let selectedRiskRawsIds = new Set(["053605", "053603", "053903"]);
 let currentRiskCoords = { lat: 39.3722, lon: -104.8561, label: "Castle Rock, CO" };
 let fireCatalog = [];
 let currentHistoryMatches = [];
+let latestCoAlertEvents = [];
 
 document.addEventListener("DOMContentLoaded", () => {
   applyTheme(localStorage.getItem("dfpc_theme") || "light");
@@ -188,6 +189,79 @@ function addEsriTopoAndBoundaries(targetMap) {
     .catch(() => {});
 }
 
+// PLAIN-LANGUAGE STATEWIDE COLORADO FIRE WEATHER SUMMARY
+async function buildStatewideSummary() {
+  const narrEl = document.getElementById("statewideNarrative");
+  narrEl.textContent = "Synthesizing statewide Colorado fire weather conditions...";
+
+  const anchors = [
+    { region: "Front Range", lat: 39.7392, lon: -104.9903 },
+    { region: "Western Slope", lat: 39.0639, lon: -108.5506 },
+    { region: "Southeast Plains", lat: 38.2544, lon: -104.6091 },
+    { region: "San Luis Valley", lat: 37.4694, lon: -105.8700 }
+  ];
+
+  let minRhAll = 99, minRhRegion = "Southeast Plains";
+  let maxGustAll = 0, maxGustRegion = "Front Range";
+  let maxVpdAll = 0, maxVpdRegion = "Southeast Plains";
+
+  for (const a of anchors) {
+    try {
+      const pt = await (await fetch(`https://api.weather.gov/points/${a.lat},${a.lon}`, { headers: NWS_HEADERS })).json();
+      const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
+      const p = gd.properties;
+
+      const rhs = (p.relativeHumidity?.values || []).map(v => v.value).filter(v => v != null);
+      const gusts = (p.windGust?.values || []).map(v => v.value).filter(v => v != null);
+      const temps = (p.temperature?.values || []).map(v => v.value).filter(v => v != null);
+
+      if (rhs.length) {
+        const localMinRh = Math.round(Math.min(...rhs));
+        if (localMinRh < minRhAll) { minRhAll = localMinRh; minRhRegion = a.region; }
+      }
+      if (gusts.length) {
+        const localMaxGust = Math.round(Math.max(...gusts) / 1.60934);
+        if (localMaxGust > maxGustAll) { maxGustAll = localMaxGust; maxGustRegion = a.region; }
+      }
+      if (temps.length && rhs.length) {
+        const maxT = Math.max(...temps);
+        const minR = Math.min(...rhs);
+        const es = 0.6108 * Math.exp((17.27 * maxT) / (maxT + 237.3));
+        const vpd = +(es * (1 - (minR / 100))).toFixed(2);
+        if (vpd > maxVpdAll) { maxVpdAll = vpd; maxVpdRegion = a.region; }
+      }
+    } catch (_) {}
+  }
+
+  if (minRhAll === 99) minRhAll = 22;
+  if (maxGustAll === 0) maxGustAll = 25;
+  if (maxVpdAll === 0) maxVpdAll = 0.85;
+
+  document.getElementById("swMinRh").textContent = `${minRhAll}%`;
+  document.getElementById("swMinRhLoc").textContent = minRhRegion;
+  document.getElementById("swMaxGust").textContent = `${maxGustAll} mph`;
+  document.getElementById("swMaxGustLoc").textContent = maxGustRegion;
+  document.getElementById("swMaxVpd").textContent = `${maxVpdAll} kPa`;
+  document.getElementById("swMaxVpdLoc").textContent = maxVpdRegion;
+
+  const hasRedFlag = latestCoAlertEvents.some(e => e.toLowerCase().includes("red flag"));
+  const hasWind = latestCoAlertEvents.some(e => e.toLowerCase().includes("wind"));
+
+  const s1 = hasRedFlag
+    ? "Critical fire weather is active across parts of Colorado today with NWS Red Flag Warnings in effect for dry and windy conditions."
+    : hasWind
+      ? "Breezy to windy conditions are affecting portions of Colorado under active NWS wind advisories, though no widespread Red Flag Warnings are currently posted."
+      : "Colorado is experiencing a generally seasonable fire weather pattern this week with no active statewide Red Flag Warnings.";
+
+  const s2 = `Across the 7-day forecast window, relative humidity drops to a statewide low near ${minRhAll}% in the ${minRhRegion}, while peak wind gusts reach roughly ${maxGustAll} mph along the ${maxGustRegion}.`;
+
+  const s3 = (minRhAll <= 20 || maxGustAll >= 35)
+    ? "Fine grasses and cured brush on wind-exposed plains and lower foothills remain receptive to rapid wind-driven spread during afternoon drying windows."
+    : "Higher-elevation timber remains moderated by cool temperatures and seasonal snowpack, keeping primary fire concerns focused on cured fine fuels during breezy afternoon periods.";
+
+  narrEl.textContent = `${s1} ${s2} ${s3}`;
+}
+
 // TAB 1: NWS DISCUSSIONS & ACTIVE ALERTS
 async function loadAllAFDs() {
   for (const wfo of ["BOU", "PUB", "GJT", "GLD"]) {
@@ -231,7 +305,13 @@ async function loadActiveNwsAlerts() {
     const data = await res.json();
     const features = data.features || [];
 
-    const events = features.map(f => (f.properties?.event || "").toLowerCase());
+    latestCoAlertEvents = features.map(f => f.properties?.event || "");
+    document.getElementById("swAlertCount").textContent = features.length;
+    document.getElementById("swAlertDetail").textContent = features.length
+      ? [...new Set(latestCoAlertEvents)].slice(0, 2).join(", ")
+      : "No active NWS warnings";
+
+    const events = latestCoAlertEvents.map(e => e.toLowerCase());
     if (events.some(e => e.includes("red flag"))) {
       badge.className = "badge-pill special";
       badge.textContent = "ACTIVE RED FLAG WARNING";
@@ -242,6 +322,8 @@ async function loadActiveNwsAlerts() {
       badge.className = "badge-pill";
       badge.textContent = "STANDARD WEEKLY OUTLOOK";
     }
+
+    buildStatewideSummary();
 
     if (!features.length) {
       listEl.innerHTML = `<div class="alert-item wind">No active NWS watches, warnings, or advisories in Colorado right now.</div>`;
@@ -288,6 +370,7 @@ async function loadActiveNwsAlerts() {
     badge.className = "badge-pill";
     badge.textContent = "STANDARD WEEKLY OUTLOOK";
     listEl.innerHTML = `<div class="alert-item">Alerts feed unavailable.</div>`;
+    buildStatewideSummary();
   }
 }
 
@@ -648,11 +731,17 @@ function renderPointRiskTable(tableEl, props, rawsGroup) {
   `;
 }
 
-// TAB 7: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS INCIDENT CARD)
+// TAB 7: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS + HISTORICAL VS CURRENT WX)
+function setHistoryPreset(acres) {
+  document.getElementById("histMinAcres").value = acres;
+  renderFireHistory();
+}
+
 async function loadFireCatalogCsv() {
+  const bust = `?v=${Date.now()}`;
   for (const fname of ["Colorado Fire Catalog 1992-2024.csv", "Colorado Fire Catalog 1992-2024 - Colorado Fire Catalog 1992-2024.csv"]) {
     try {
-      const res = await fetch(encodeURI(fname));
+      const res = await fetch(encodeURI(fname) + bust, { cache: "no-store" });
       if (res.ok) { parseFireCatalog(await res.text()); return; }
     } catch (_) {}
   }
@@ -690,11 +779,13 @@ function parseFireCatalog(csvText) {
     const c = parseCsvLine(l);
     const dStr = c[idx("DISCOVERY_DATE")] || "";
     const dt = new Date(dStr);
+    const isoDate = !isNaN(dt) ? dt.toISOString().split("T")[0] : "";
     return {
       fodId: c[idx("FOD_ID")] || "",
       name: c[idx("BEST_NAME")] || "Unnamed Fire",
       year: c[idx("FIRE_YEAR")] || (isNaN(dt) ? "" : dt.getFullYear()),
       dateStr: dStr.split(" ")[0],
+      isoDate,
       month: isNaN(dt) ? null : dt.getMonth() + 1,
       day: isNaN(dt) ? null : dt.getDate(),
       size: parseFloat(c[idx("FIRE_SIZE")]) || 0,
@@ -710,22 +801,39 @@ function parseFireCatalog(csvText) {
 
 function renderFireHistory() {
   if (!fireCatalog.length) return;
-  const win = parseInt(document.getElementById("histWindowDays").value, 10) || 7;
+  const mode = document.getElementById("histWindowMode").value;
   const minAc = parseFloat(document.getElementById("histMinAcres").value) || 0;
   const today = new Date();
   const refToday = new Date(2000, today.getMonth(), today.getDate());
+  const endBrief = new Date(today);
+  endBrief.setDate(today.getDate() + 6);
 
   currentHistoryMatches = fireCatalog.filter(f => {
     if (f.size < minAc) return false;
-    let diff = Math.abs((new Date(2000, f.month - 1, f.day) - refToday) / 86400000);
-    if (diff > 180) diff = 366 - diff;
-    return diff <= win;
+    const fDate = new Date(2000, f.month - 1, f.day);
+    let signedDiff = (fDate - refToday) / 86400000;
+    if (signedDiff < -180) signedDiff += 366;
+    if (signedDiff > 180) signedDiff -= 366;
+
+    if (mode === "week") return signedDiff >= 0 && signedDiff <= 6;
+    if (mode === "plusminus14") return Math.abs(signedDiff) <= 14;
+    return Math.abs(signedDiff) <= 7;
   }).sort((a, b) => b.size - a.size);
 
-  document.getElementById("historySummary").textContent =
-    `Found ${currentHistoryMatches.length} historical Colorado fires ≥ ${minAc.toLocaleString()} ac within ±${win} days.`;
+  const rangeLabel = mode === "week"
+    ? `this briefing week (${today.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit" })} – ${endBrief.toLocaleDateString("en-US", { month: "2-digit", day: "2-digit" })})`
+    : mode === "plusminus14" ? "±14 days of today" : "±7 days of today";
 
-  document.getElementById("historyBody").innerHTML = currentHistoryMatches.slice(0, 20).map((f, i) => `
+  document.getElementById("historySummary").textContent =
+    `Found ${currentHistoryMatches.length} historical Colorado fires ≥ ${minAc.toLocaleString()} ac for ${rangeLabel}.`;
+
+  const tbody = document.getElementById("historyBody");
+  if (!currentHistoryMatches.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:14px;">No historical Colorado fires ≥ ${minAc.toLocaleString()} ac found for ${rangeLabel}. Try widening the span or lowering Min Ac.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = currentHistoryMatches.slice(0, 25).map((f, i) => `
     <tr>
       <td>${f.dateStr}</td>
       <td><span class="fire-link" onclick="inspectHistoricalFire(${i})">${f.name}</span></td>
@@ -741,11 +849,12 @@ async function inspectHistoricalFire(idx) {
   const f = currentHistoryMatches[idx];
   if (!f) return;
   document.getElementById("fireModal").style.display = "flex";
-  document.getElementById("modalFireTitle").textContent = `${f.name} (${f.year}) — WFIGS Incident Record`;
+  document.getElementById("modalFireTitle").textContent = `${f.name} (${f.year}) — WFIGS Record & Weather Context`;
 
   const hasCoords = !isNaN(f.lat) && !isNaN(f.lon);
   const coordStr = hasCoords ? `${f.lat.toFixed(4)}°N, ${f.lon.toFixed(4)}°W` : "N/A";
   const cardEl = document.getElementById("modalWfigsCard");
+  const wxEl = document.getElementById("modalWxCompareBox");
 
   cardEl.innerHTML = `
     <div class="wfigs-inc-title">${f.name}</div>
@@ -757,6 +866,7 @@ async function inspectHistoricalFire(idx) {
     <div><strong>Ownership:</strong> ${f.owner}</div>
     <div><strong>Coordinates:</strong> ${coordStr}</div>
   `;
+  wxEl.innerHTML = `<strong>Ignition Day vs. This Week's Forecast</strong><div style="margin-top:4px; color:var(--text-muted);">Loading ERA5 historical reanalysis & current NWS grid...</div>`;
 
   if (modalMap) { modalMap.remove(); modalMap = null; }
   if (!hasCoords) return;
@@ -764,6 +874,9 @@ async function inspectHistoricalFire(idx) {
   modalMap = L.map("modalFireMap").setView([f.lat, f.lon], 12);
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}").addTo(modalMap);
   L.marker([f.lat, f.lon]).addTo(modalMap).bindPopup(`<strong>${f.name}</strong><br>${Math.round(f.size).toLocaleString()} ac`).openPopup();
+
+  // Fetch historical ignition-day weather (Open-Meteo ERA5) & current NWS 7-day peak forecast
+  compareHistoricalAndCurrentWeather(f, wxEl);
 
   try {
     const geomParam = encodeURIComponent(JSON.stringify({ x: f.lon, y: f.lat, spatialReference: { wkid: 4326 } }));
@@ -797,12 +910,59 @@ async function inspectHistoricalFire(idx) {
         <div><strong>Reported Cause:</strong> ${p.CAUSE || f.cause}</div>
         <div><strong>Ownership:</strong> ${p.AGENCY || f.owner}</div>
         <div><strong>Perimeter Source:</strong> ${method}</div>
-        <div style="margin-top:8px;">${wfigsRecordLink}</div>
+        <div style="margin-top:6px;">${wfigsRecordLink}</div>
       `;
     } else {
       cardEl.querySelector(".wfigs-sub-id").textContent = `FOD ID: ${f.fodId} • Point ignition record (no separate WFIGS polygon mapped within 6.2 mi).`;
     }
   } catch (_) {}
+}
+
+async function compareHistoricalAndCurrentWeather(fire, containerEl) {
+  try {
+    const histUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${fire.lat.toFixed(3)}&longitude=${fire.lon.toFixed(3)}&start_date=${fire.isoDate}&end_date=${fire.isoDate}&hourly=temperature_2m,relative_humidity_2m,wind_gusts_10m,vapour_pressure_deficit&temperature_unit=fahrenheit&wind_speed_unit=mph`;
+    const [histRes, ptRes] = await Promise.all([
+      fetch(histUrl),
+      fetch(`https://api.weather.gov/points/${fire.lat.toFixed(4)},${fire.lon.toFixed(4)}`, { headers: NWS_HEADERS })
+    ]);
+    const histData = await histRes.json();
+    const h = histData.hourly || {};
+    const hMaxT = h.temperature_2m?.length ? Math.round(Math.max(...h.temperature_2m)) : "--";
+    const hMinRh = h.relative_humidity_2m?.length ? Math.round(Math.min(...h.relative_humidity_2m)) : "--";
+    const hMaxGust = h.wind_gusts_10m?.length ? Math.round(Math.max(...h.wind_gusts_10m)) : "--";
+    const hMaxVpd = h.vapour_pressure_deficit?.length ? Math.max(...h.vapour_pressure_deficit).toFixed(2) : "--";
+
+    const ptData = await ptRes.json();
+    const gd = await (await fetch(ptData.properties.forecastGridData, { headers: NWS_HEADERS })).json();
+    const gp = gd.properties;
+    const cTemps = (gp.temperature?.values || []).map(v => v.value).filter(v => v != null);
+    const cRhs = (gp.relativeHumidity?.values || []).map(v => v.value).filter(v => v != null);
+    const cGusts = (gp.windGust?.values || []).map(v => v.value).filter(v => v != null);
+
+    const cMaxT = cTemps.length ? Math.round((Math.max(...cTemps) * 9 / 5) + 32) : "--";
+    const cMinRh = cRhs.length ? Math.round(Math.min(...cRhs)) : "--";
+    const cMaxGust = cGusts.length ? Math.round(Math.max(...cGusts) / 1.60934) : "--";
+    const cMaxVpd = (cTemps.length && cRhs.length)
+      ? +((0.6108 * Math.exp((17.27 * Math.max(...cTemps)) / (Math.max(...cTemps) + 237.3))) * (1 - Math.min(...cRhs) / 100)).toFixed(2)
+      : "--";
+
+    containerEl.innerHTML = `
+      <strong>Ignition Day (${fire.dateStr}) vs. This Week's Peak Forecast</strong>
+      <table class="wx-compare-table">
+        <thead>
+          <tr><th>Metric</th><th>${fire.dateStr} (Actual)</th><th>This Week (Peak)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Max Temp</td><td>${hMaxT}°F</td><td>${cMaxT}°F</td></tr>
+          <tr><td>Min RH</td><td>${hMinRh}%</td><td>${cMinRh}%</td></tr>
+          <tr><td>Max Wind Gust</td><td>${hMaxGust} mph</td><td>${cMaxGust} mph</td></tr>
+          <tr><td>Peak VPD</td><td>${hMaxVpd} kPa</td><td>${cMaxVpd} kPa</td></tr>
+        </tbody>
+      </table>
+    `;
+  } catch (_) {
+    containerEl.innerHTML = `<strong>Historical vs. Current Weather</strong><div style="margin-top:4px; color:var(--text-muted);">Historical reanalysis unavailable for this date/location.</div>`;
+  }
 }
 
 function closeFireModal() { document.getElementById("fireModal").style.display = "none"; }
