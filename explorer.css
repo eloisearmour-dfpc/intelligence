@@ -300,6 +300,92 @@ body {
 .wx-table td:first-child { text-align: left; font-weight: 700; background: var(--bg-surface); }
 
 /* TAB 6: COMPACT SPLIT, LAT/LON INPUT & OBSERVED/FORECAST TOGGLE */
+/* TAB 6: MAP, RAWS PILLS, MATRIX TABLE & THRESHOLD COLORS */
+.risk-simple-top {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 14px;
+  align-items: start;
+  margin-top: 10px;
+}
+.risk-map-simple {
+  width: 100%;
+  height: 360px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  z-index: 1;
+}
+.risk-simple-controls {
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.risk-raws-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.raws-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.raws-pill.active {
+  background: rgba(2, 132, 199, 0.16);
+  border-color: var(--accent-cyan);
+  color: var(--text-main);
+}
+
+.table-scroll { width: 100%; overflow-x: auto; }
+.env-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+.env-matrix-table th, .env-matrix-table td {
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+  text-align: center;
+}
+.env-matrix-table th {
+  background: #061321;
+  color: #38bdf8;
+  font-weight: 700;
+}
+.env-matrix-table td:first-child,
+.env-matrix-table th:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+.env-matrix-table td:first-child {
+  background: var(--bg-surface);
+}
+
+.dng-low  { background: rgba(16, 185, 129, 0.22) !important; color: #10b981; font-weight: 700; }
+.dng-mod  { background: rgba(234, 179, 8, 0.22) !important;  color: #eab308; font-weight: 700; }
+.dng-high { background: rgba(249, 115, 22, 0.25) !important; color: #f97316; font-weight: 700; }
+.dng-crit { background: rgba(239, 68, 68, 0.28) !important;  color: #ef4444; font-weight: 800; }
+
+.legend-footnote {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .risk-simple-top { grid-template-columns: 1fr; }
+}
+
 .mini-input {
   background: var(--bg-surface-alt);
   color: var(--text-main);
