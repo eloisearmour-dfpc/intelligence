@@ -756,6 +756,20 @@ function renderRiskSplitTables(props, rawsGroup) {
   `;
 }
 
+function renderRiskRawsPills(nearbyList) {
+  const container = document.getElementById("riskRawsSelector");
+  if (!container) return;
+  container.innerHTML = nearbyList.map(s => {
+    const active = selectedRiskRawsIds.has(s.id);
+    return `
+      <label class="raws-pill ${active ? "active" : ""}">
+        <input type="checkbox" ${active ? "checked" : ""} onchange="toggleRiskRaws('${s.id}', this.checked)">
+        ${s.name} (${Math.round(s.distMi)} mi)
+      </label>
+    `;
+  }).join("");
+}
+
 function toggleRiskRaws(id, isChecked) {
   if (isChecked) selectedRiskRawsIds.add(id);
   else if (selectedRiskRawsIds.size > 1) selectedRiskRawsIds.delete(id);
