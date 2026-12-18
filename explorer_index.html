@@ -365,17 +365,25 @@
       </div>
     </section>
 
-    <!-- =========================================================
-         TAB 6: LOCATION FIRE RISK MATRIX (CLEAN & SIMPLE)
+<!-- =========================================================
+         TAB 6: LOCATION FIRE RISK MATRIX (COMPACT SPLIT + LAT/LON)
          ========================================================= -->
     <section id="tabRiskMatrix" class="tab-pane">
       <div class="card">
         <div class="card-header">
           <div>
             <h3>Location Fire Environment & Risk Matrix</h3>
-            <p>Click any point in Colorado (or select a town) and check which nearby RAWS stations to average into the matrix below.</p>
+            <p>Click any point in Colorado, pick a town, or enter exact fire/IR coordinates to compare RAWS fuels vs. NWS weather.</p>
           </div>
-          <div style="display:flex; gap:6px; align-items:center;">
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <input
+              type="text"
+              id="riskCoordInput"
+              class="mini-input"
+              placeholder="Lat, Lon (e.g. 39.372, -104.856)"
+              onkeydown="if(event.key==='Enter') applyRiskCoordInput()"
+            />
+            <button class="btn-sm" onclick="applyRiskCoordInput()">Go</button>
             <select id="riskTownSelect" class="mini-select" onchange="selectRiskTown()">
               <option value="">Jump to Colorado Town...</option>
             </select>
@@ -389,16 +397,48 @@
             <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin:6px 0 6px;">NEARBY COLORADO RAWS STATIONS (Select 1–4 to include):</div>
             <div id="riskRawsSelector" class="risk-raws-pills"></div>
             <div style="font-size:11.5px; color:var(--text-muted); margin-top:10px; line-height:1.45;">
-              <strong>How to read:</strong> Top rows summarize observed NFDRS indices averaged across your checked RAWS stations; bottom rows show the 7-day NWS forecast (Temp, RH, Wind, Gusts, VPD, Surface HDWI, and Smoke Ventilation Rate) at your clicked pin.
+              <strong>Tip:</strong> Fuels (left) show the observed average of your checked RAWS stations; Meteorology (right) shows the NWS gridded conditions at your pin.
             </div>
           </div>
         </div>
 
-        <div class="table-scroll" style="margin-top:14px;">
-          <table class="env-matrix-table" id="pointRiskMatrixTable">
-            <tbody><tr><td>Loading point risk matrix...</td></tr></tbody>
-          </table>
+        <!-- OBSERVED / FORECAST TOGGLE BAR -->
+        <div class="risk-toggle-bar">
+          <span style="font-size:11px; font-weight:700; color:var(--text-muted); letter-spacing:0.3px;">METEOROLOGY VIEW:</span>
+          <div class="segmented-toggle" id="riskViewToggle">
+            <button class="seg-btn active" data-mode="both" onclick="setRiskViewMode('both')">Observed + Forecast</button>
+            <button class="seg-btn" data-mode="obs" onclick="setRiskViewMode('obs')">Observed Only</button>
+            <button class="seg-btn" data-mode="fcst" onclick="setRiskViewMode('fcst')">Forecast Only</button>
+          </div>
         </div>
+
+        <!-- COMPACT SIDE-BY-SIDE SPLIT: FUELS VS. METEOROLOGY -->
+        <div class="risk-split-grid">
+          <div class="risk-sub-card">
+            <div class="risk-sub-hdr">
+              <span>Fuels &amp; Fire Danger (NFDRS)</span>
+              <small>Observed RAWS Group Avg</small>
+            </div>
+            <div class="table-scroll">
+              <table class="env-matrix-table compact-tbl" id="riskFuelsTable">
+                <tbody><tr><td>Loading fuels data...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="risk-sub-card">
+            <div class="risk-sub-hdr">
+              <span>Meteorology &amp; Atmospheric Drivers</span>
+              <small>NWS Grid at Pin</small>
+            </div>
+            <div class="table-scroll">
+              <table class="env-matrix-table compact-tbl" id="riskWxTable">
+                <tbody><tr><td>Loading NWS weather...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
         <div class="legend-footnote">
           Color scale: Green = Low danger / moist fuels &bull; Yellow/Amber = Moderate–High &bull; Red = Critical (&ge;90th percentile / RH &le;15% / Gusts &ge;35 mph / VPD &ge;2.2 kPa / Ventilation &lt;40,000 kt-ft).
         </div>
