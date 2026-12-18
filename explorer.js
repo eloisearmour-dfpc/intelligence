@@ -576,8 +576,42 @@ function selectRiskTown() {
   if (t) selectPointAndNearestRawsGroup(t.lat, t.lon, t.name);
 }
 
+let riskViewMode = "both";
+let lastRiskWeatherProps = null;
+let lastRiskRawsGroup = null;
+
+function applyRiskCoordInput() {
+  const raw = (document.getElementById("riskCoordInput")?.value || "").trim();
+  const parts = raw.split(/[,\s]+/).map(Number).filter(n => !isNaN(n));
+  if (parts.length < 2) {
+    alert("Please enter valid latitude and longitude, e.g. 39.3722, -104.8561");
+    return;
+  }
+  const [lat, lon] = parts;
+  if (lat < 36.5 || lat > 41.5 || lon < -109.5 || lon > -101.5) {
+    alert("Coordinates appear to be outside Colorado. Double-check latitude/longitude signs.");
+    return;
+  }
+  document.getElementById("riskTownSelect").value = "";
+  selectPointAndNearestRawsGroup(lat, lon, `Custom Point (${lat.toFixed(4)}, ${lon.toFixed(4)})`);
+  if (riskMap) riskMap.setView([lat, lon], 8);
+}
+
+function setRiskViewMode(mode) {
+  riskViewMode = mode;
+  document.querySelectorAll("#riskViewToggle .seg-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mode === mode);
+  });
+  if (lastRiskWeatherProps && lastRiskRawsGroup) {
+    renderRiskSplitTables(lastRiskWeatherProps, lastRiskRawsGroup);
+  }
+}
+
 function selectPointAndNearestRawsGroup(lat, lon, overrideLabel = null) {
   currentRiskCoords = { lat, lon, label: overrideLabel };
+  const coordInp = document.getElementById("riskCoordInput");
+  if (coordInp) coordInp.value = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+
   if (riskMap) {
     if (riskPinMarker) riskMap.removeLayer(riskPinMarker);
     riskPinMarker = L.marker([lat, lon]).addTo(riskMap);
@@ -590,30 +624,6 @@ function selectPointAndNearestRawsGroup(lat, lon, overrideLabel = null) {
 
   selectedRiskRawsIds = new Set(nearby.slice(0, 3).map(s => s.id));
   renderRiskRawsPills(nearby);
-  evaluatePointRisk();
-}
-
-function renderRiskRawsPills(nearbyStations) {
-  const container = document.getElementById("riskRawsSelector");
-  container.innerHTML = nearbyStations.map(s => {
-    const active = selectedRiskRawsIds.has(s.id);
-    return `
-      <label class="raws-pill ${active ? "active" : ""}">
-        <input type="checkbox" ${active ? "checked" : ""} onchange="toggleRiskRaws('${s.id}', this.checked)">
-        ${s.name} (${s.distMi.toFixed(0)} mi)
-      </label>
-    `;
-  }).join("");
-}
-
-function toggleRiskRaws(id, isChecked) {
-  if (isChecked) selectedRiskRawsIds.add(id);
-  else if (selectedRiskRawsIds.size > 1) selectedRiskRawsIds.delete(id);
-
-  document.querySelectorAll("#riskRawsSelector .raws-pill").forEach(lbl => {
-    const inp = lbl.querySelector("input");
-    lbl.classList.toggle("active", inp.checked);
-  });
   evaluatePointRisk();
 }
 
@@ -630,8 +640,10 @@ async function evaluatePointRisk() {
   const avgFm100 = +(group.reduce((a, s) => a + s.fm100, 0) / group.length).toFixed(1);
   const dangerLevel = avgErcPct >= 90 ? "Very High" : avgErcPct >= 75 ? "High" : avgErcPct >= 50 ? "Moderate" : "Low";
 
-  const tableEl = document.getElementById("pointRiskMatrixTable");
-  tableEl.innerHTML = `<tbody><tr><td>Fetching 7-day NWS hourly & gridded fire environment data...</td></tr></tbody>`;
+  const fuelsEl = document.getElementById("riskFuelsTable");
+  const wxEl = document.getElementById("riskWxTable");
+  fuelsEl.innerHTML = `<tbody><tr><td>Loading fuels data...</td></tr></tbody>`;
+  wxEl.innerHTML = `<tbody><tr><td>Fetching 7-day NWS grid...</td></tr></tbody>`;
 
   try {
     const pt = await (await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { headers: NWS_HEADERS })).json();
@@ -640,13 +652,37 @@ async function evaluatePointRisk() {
       `Selected Point: ${locName} (${lat.toFixed(4)}°N, ${lon.toFixed(4)}°W) • ${group.length} RAWS Selected`;
 
     const gd = await (await fetch(pt.properties.forecastGridData, { headers: NWS_HEADERS })).json();
-    renderPointRiskTable(tableEl, gd.properties, { avgErc, avgErcPct, avgBi, avgBiPct, dangerLevel, avgFm10, avgFm100 });
+    lastRiskWeatherProps = gd.properties;
+    lastRiskRawsGroup = { avgErc, avgErcPct, avgBi, avgBiPct, dangerLevel, avgFm10, avgFm100, count: group.length };
+    renderRiskSplitTables(lastRiskWeatherProps, lastRiskRawsGroup);
   } catch (e) {
-    tableEl.innerHTML = `<tbody><tr><td>Unable to load NWS grid for this point (${e.message}).</td></tr></tbody>`;
+    fuelsEl.innerHTML = `<tbody><tr><td>Unable to load RAWS/NWS data (${e.message}).</td></tr></tbody>`;
+    wxEl.innerHTML = `<tbody><tr><td>Unable to load NWS grid for this point.</td></tr></tbody>`;
   }
 }
 
-function renderPointRiskTable(tableEl, props, rawsGroup) {
+function renderRiskSplitTables(props, rawsGroup) {
+  const fuelsEl = document.getElementById("riskFuelsTable");
+  const wxEl = document.getElementById("riskWxTable");
+  const pctlCls = v => v >= 90 ? "dng-crit" : v >= 75 ? "dng-high" : v >= 50 ? "dng-mod" : "dng-low";
+
+  // 1. FUELS TABLE (Observed RAWS Group Average)
+  fuelsEl.innerHTML = `
+    <thead>
+      <tr><th>METRIC</th><th>GROUP AVG (${rawsGroup.count})</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ERC</td><td><strong>${rawsGroup.avgErc}</strong></td></tr>
+      <tr><td>ERC Percentile</td><td class="${pctlCls(rawsGroup.avgErcPct)}">${rawsGroup.avgErcPct}%</td></tr>
+      <tr><td>Burning Index (BI)</td><td><strong>${rawsGroup.avgBi}</strong></td></tr>
+      <tr><td>BI Percentile</td><td class="${pctlCls(rawsGroup.avgBiPct)}">${rawsGroup.avgBiPct}%</td></tr>
+      <tr><td>Local Fire Danger</td><td class="${pctlCls(rawsGroup.avgErcPct)}">${rawsGroup.dangerLevel}</td></tr>
+      <tr><td>10-Hour FM</td><td>${rawsGroup.avgFm10}%</td></tr>
+      <tr><td>100-Hour FM</td><td>${rawsGroup.avgFm100}%</td></tr>
+    </tbody>
+  `;
+
+  // 2. METEOROLOGY TABLE (NWS 7-Day Grid with Observed/Forecast Split)
   const byDay = {};
   const add = (param, key) => {
     (param?.values || []).forEach(v => {
@@ -671,7 +707,7 @@ function renderPointRiskTable(tableEl, props, rawsGroup) {
   add(props.mixingHeight, "M");
   add(props.transportWindSpeed, "TW");
 
-  const days = Object.entries(byDay).slice(0, 7).map(([date, v], idx) => {
+  let days = Object.entries(byDay).slice(0, 7).map(([date, v], idx) => {
     const maxTF = Math.round((v.maxT * 9 / 5) + 32);
     const minTF = Math.round((v.minT * 9 / 5) + 32);
     const minRh = Math.round(v.minRh);
@@ -685,51 +721,52 @@ function renderPointRiskTable(tableEl, props, rawsGroup) {
     const ventRate = mixFt * transKt;
     return {
       date,
-      recType: idx === 0 ? "Observed" : "Forecast",
-      erc: rawsGroup.avgErc,
-      ercPct: rawsGroup.avgErcPct,
-      bi: rawsGroup.avgBi,
-      biPct: rawsGroup.avgBiPct,
-      dangerLevel: rawsGroup.dangerLevel,
-      fm10: rawsGroup.avgFm10,
-      fm100: rawsGroup.avgFm100,
+      isObs: idx === 0,
+      recType: idx === 0 ? "Obs" : "Fcst",
       maxTF, minTF, minRh, maxWindMph, maxGustMph,
       pop: Math.round(v.maxPop),
-      vpd, hdwi, mixFt, ventRate
+      vpd, hdwi, ventRate
     };
   });
 
-  const pctlCls = v => v >= 90 ? "dng-crit" : v >= 75 ? "dng-high" : v >= 50 ? "dng-mod" : "dng-low";
+  if (riskViewMode === "obs") days = days.filter(d => d.isObs);
+  if (riskViewMode === "fcst") days = days.filter(d => !d.isObs);
+
   const rhCls = v => v <= 15 ? "dng-crit" : v <= 22 ? "dng-high" : v <= 30 ? "dng-mod" : "dng-low";
   const gustCls = v => v >= 35 ? "dng-crit" : v >= 25 ? "dng-high" : v >= 18 ? "dng-mod" : "dng-low";
   const vpdCls = v => v >= 2.2 ? "dng-crit" : v >= 1.5 ? "dng-high" : v >= 1.0 ? "dng-mod" : "dng-low";
   const ventCls = v => v < 40000 ? "dng-high" : "dng-low";
+  const sepCls = d => (riskViewMode === "both" && d.isObs) ? " obs-col-sep" : "";
 
-  tableEl.innerHTML = `
+  wxEl.innerHTML = `
     <thead>
-      <tr><th>VARIABLE / DAY</th>${days.map(d => `<th>${d.date}</th>`).join("")}</tr>
+      <tr><th>VARIABLE / DAY</th>${days.map(d => `<th class="${sepCls(d)}">${d.date} <span style="font-weight:500; opacity:0.8;">(${d.recType})</span></th>`).join("")}</tr>
     </thead>
     <tbody>
-      <tr><td>Data Status</td>${days.map(d => `<td><strong>${d.recType}</strong></td>`).join("")}</tr>
-      <tr><td>Group Mean ERC</td>${days.map(d => `<td>${d.erc}</td>`).join("")}</tr>
-      <tr><td>ERC Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.ercPct}%</td>`).join("")}</tr>
-      <tr><td>Group Burning Index (BI)</td>${days.map(d => `<td>${d.bi}</td>`).join("")}</tr>
-      <tr><td>BI Percentile (%)</td>${days.map(d => `<td class="${pctlCls(d.biPct)}">${d.biPct}%</td>`).join("")}</tr>
-      <tr><td>Local Fire Danger</td>${days.map(d => `<td class="${pctlCls(d.ercPct)}">${d.dangerLevel}</td>`).join("")}</tr>
-      <tr><td>10-Hour FM (%)</td>${days.map(d => `<td>${d.fm10}%</td>`).join("")}</tr>
-      <tr><td>100-Hour FM (%)</td>${days.map(d => `<td>${d.fm100}%</td>`).join("")}</tr>
-      <tr><td>Max Temp (°F)</td>${days.map(d => `<td>${d.maxTF}°</td>`).join("")}</tr>
-      <tr><td>Min Temp (°F)</td>${days.map(d => `<td>${d.minTF}°</td>`).join("")}</tr>
-      <tr><td>Min RH (%)</td>${days.map(d => `<td class="${rhCls(d.minRh)}">${d.minRh}%</td>`).join("")}</tr>
-      <tr><td>Max Wind (mph)</td>${days.map(d => `<td>${d.maxWindMph}</td>`).join("")}</tr>
-      <tr><td>Max Gust (mph)</td>${days.map(d => `<td class="${gustCls(d.maxGustMph)}">${d.maxGustMph}</td>`).join("")}</tr>
-      <tr><td>Precip Prob (%)</td>${days.map(d => `<td>${d.pop}%</td>`).join("")}</tr>
-      <tr><td>Peak VPD (kPa)</td>${days.map(d => `<td class="${vpdCls(d.vpd)}">${d.vpd}</td>`).join("")}</tr>
-      <tr><td>Surface HDWI</td>${days.map(d => `<td>${d.hdwi}</td>`).join("")}</tr>
-      <tr><td>Smoke Ventilation (kt-ft)</td>${days.map(d => `<td class="${ventCls(d.ventRate)}">${d.ventRate.toLocaleString()}</td>`).join("")}</tr>
+      <tr><td>Max Temp (°F)</td>${days.map(d => `<td class="${sepCls(d)}">${d.maxTF}°</td>`).join("")}</tr>
+      <tr><td>Min Temp (°F)</td>${days.map(d => `<td class="${sepCls(d)}">${d.minTF}°</td>`).join("")}</tr>
+      <tr><td>Min RH (%)</td>${days.map(d => `<td class="${rhCls(d.minRh)}${sepCls(d)}">${d.minRh}%</td>`).join("")}</tr>
+      <tr><td>Max Wind (mph)</td>${days.map(d => `<td class="${sepCls(d)}">${d.maxWindMph}</td>`).join("")}</tr>
+      <tr><td>Max Gust (mph)</td>${days.map(d => `<td class="${gustCls(d.maxGustMph)}${sepCls(d)}">${d.maxGustMph}</td>`).join("")}</tr>
+      <tr><td>Precip Prob (%)</td>${days.map(d => `<td class="${sepCls(d)}">${d.pop}%</td>`).join("")}</tr>
+      <tr><td>Peak VPD (kPa)</td>${days.map(d => `<td class="${vpdCls(d.vpd)}${sepCls(d)}">${d.vpd}</td>`).join("")}</tr>
+      <tr><td>Surface HDWI</td>${days.map(d => `<td class="${sepCls(d)}">${d.hdwi}</td>`).join("")}</tr>
+      <tr><td>Smoke Vent (kt-ft)</td>${days.map(d => `<td class="${ventCls(d.ventRate)}${sepCls(d)}">${d.ventRate.toLocaleString()}</td>`).join("")}</tr>
     </tbody>
   `;
 }
+
+function toggleRiskRaws(id, isChecked) {
+  if (isChecked) selectedRiskRawsIds.add(id);
+  else if (selectedRiskRawsIds.size > 1) selectedRiskRawsIds.delete(id);
+
+  document.querySelectorAll("#riskRawsSelector .raws-pill").forEach(lbl => {
+    const inp = lbl.querySelector("input");
+    lbl.classList.toggle("active", inp.checked);
+  });
+  evaluatePointRisk();
+}
+
 
 // TAB 7: COLORADO FIRE HISTORY (1992–2024 CATALOG + WFIGS + HISTORICAL VS CURRENT WX)
 function setHistoryPreset(acres) {
